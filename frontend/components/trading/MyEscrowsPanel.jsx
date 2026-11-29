@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Loader2, RefreshCw } from 'lucide-react';
 import { escrowApi } from '../../utils/api';
 import {
   confirmDelivery,
@@ -14,11 +14,11 @@ import { useSocketEvent } from '../../context/SocketContext';
 import { SOCKET_EVENTS } from '../../constants/socketEvents';
 
 const STATE_STYLES = {
-  funded: 'bg-blue-500/10 text-blue-300 border-blue-500/20',
-  delivered: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20',
-  disputed: 'bg-amber-500/10 text-amber-300 border-amber-500/20',
-  released: 'bg-slate-500/10 text-slate-300 border-slate-500/20',
-  refunded: 'bg-slate-500/10 text-slate-300 border-slate-500/20',
+  funded: 'badge-info',
+  delivered: 'badge-success',
+  disputed: 'badge-warning',
+  released: 'badge-neutral',
+  refunded: 'badge-neutral',
 };
 
 const STATE_LABELS = {
@@ -158,14 +158,13 @@ const MyEscrowsPanel = ({ refreshKey = 0, activeListingIds = [], onChanged, onCl
   const mine = escrows.filter((escrow) => roleOf(escrow, account));
 
   return (
-    <section className="content-card" aria-label="My escrows">
+    <section className="panel panel-pad" aria-label="My escrows">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4">
         <div>
-          <h3 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-            <ShieldCheck size={20} className="text-emerald-400" />
+          <h3 className="panel-title">
             My escrows
           </h3>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="panel-desc">
             Purchases where the funds are held until delivery. Manage each step here.
           </p>
         </div>
@@ -173,7 +172,7 @@ const MyEscrowsPanel = ({ refreshKey = 0, activeListingIds = [], onChanged, onCl
           type="button"
           onClick={load}
           disabled={loading}
-          className="touch-target inline-flex items-center gap-2 text-emerald-400 hover:text-emerald-300 text-sm font-medium py-2 disabled:opacity-50"
+          className="btn btn-secondary btn-sm"
         >
           {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
           Refresh
@@ -181,11 +180,11 @@ const MyEscrowsPanel = ({ refreshKey = 0, activeListingIds = [], onChanged, onCl
       </div>
 
       {mine.length === 0 ? (
-        <p className="text-sm text-slate-500 py-4">
+        <p className="text-sm text-muted py-4">
           {loading ? 'Loading escrows...' : 'No escrows yet. Use "Buy via escrow" on an order to start one.'}
         </p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-line">
           {mine.map((escrow) => {
             const role = roleOf(escrow, account);
             const createdMs = escrow.createdAt ? new Date(escrow.createdAt).getTime() : null;
@@ -204,31 +203,31 @@ const MyEscrowsPanel = ({ refreshKey = 0, activeListingIds = [], onChanged, onCl
             return (
               <li
                 key={`${escrow.contractAddress}-${escrow.escrowId}`}
-                className="rounded-xl border border-slate-700/60 bg-slate-900/40 p-4"
+                className="py-3"
               >
                 <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <span className="text-xs px-2 py-1 rounded-lg font-medium border bg-slate-700/30 text-slate-300 border-slate-600/40">
+                  <span className="text-sm font-semibold text-fg">
                     Escrow #{escrow.escrowId}
                   </span>
                   {escrow.listingId !== null && escrow.listingId !== undefined && (
-                    <span className="text-xs px-2 py-1 rounded-lg border bg-emerald-500/10 text-emerald-300 border-emerald-500/20">
+                    <span className="text-13 font-mono text-muted">
                       Order #{escrow.listingId}
                     </span>
                   )}
                   <span
-                    className={`text-xs px-2 py-1 rounded-lg font-medium border ${
+                    className={`badge ${
                       STATE_STYLES[escrow.state] || STATE_STYLES.funded
                     }`}
                   >
                     {STATE_LABELS[escrow.state] || escrow.state}
                   </span>
-                  <span className="text-xs px-2 py-1 rounded-lg border bg-slate-700/30 text-slate-400 border-slate-600/40">
+                  <span className="badge badge-neutral">
                     You are the {role}
                   </span>
                 </div>
 
-                <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-400 mb-2">
-                  <span className="text-emerald-400 font-bold font-mono">
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted mb-2">
+                  <span className="text-fg font-semibold tabular-nums">
                     {escrow.amountEther ?? '—'} CC
                   </span>
                   <span className="font-mono text-xs">
@@ -242,7 +241,7 @@ const MyEscrowsPanel = ({ refreshKey = 0, activeListingIds = [], onChanged, onCl
                   )}
                 </div>
 
-                <p className="text-sm text-slate-300">{describeNextStep(escrow, role, windowEndsAt)}</p>
+                <p className="text-sm text-secondary">{describeNextStep(escrow, role, windowEndsAt)}</p>
 
                 <div className="flex flex-wrap gap-2 mt-3">
                   {role === 'seller' && escrow.state === 'funded' && (
@@ -250,7 +249,7 @@ const MyEscrowsPanel = ({ refreshKey = 0, activeListingIds = [], onChanged, onCl
                       type="button"
                       disabled={busy}
                       onClick={() => run(escrow, 'Confirm delivery', () => confirmDelivery(escrow.escrowId))}
-                      className="touch-target bg-emerald-600/80 hover:bg-emerald-500/80 disabled:opacity-50 text-white px-4 py-2 rounded-xl text-sm font-medium"
+                      className="btn btn-secondary btn-sm"
                     >
                       Confirm delivery
                     </button>
@@ -261,7 +260,7 @@ const MyEscrowsPanel = ({ refreshKey = 0, activeListingIds = [], onChanged, onCl
                       type="button"
                       disabled={busy}
                       onClick={() => run(escrow, 'Release funds', () => releaseEscrow(escrow.escrowId))}
-                      className="touch-target bg-blue-600/80 hover:bg-blue-500/80 disabled:opacity-50 text-white px-4 py-2 rounded-xl text-sm font-medium"
+                      className="btn btn-secondary btn-sm"
                     >
                       Release funds to seller
                     </button>
@@ -275,7 +274,7 @@ const MyEscrowsPanel = ({ refreshKey = 0, activeListingIds = [], onChanged, onCl
                         setDisputeFor(disputeFor === escrow.escrowId ? null : escrow.escrowId);
                         setReason('');
                       }}
-                      className="touch-target bg-amber-600/70 hover:bg-amber-500/70 disabled:opacity-50 text-white px-4 py-2 rounded-xl text-sm font-medium"
+                      className="btn btn-secondary btn-sm"
                     >
                       Open dispute
                     </button>
@@ -286,7 +285,7 @@ const MyEscrowsPanel = ({ refreshKey = 0, activeListingIds = [], onChanged, onCl
                       type="button"
                       disabled={busy}
                       onClick={() => run(escrow, 'Claim refund', () => claimTimeoutRefund(escrow.escrowId))}
-                      className="touch-target bg-slate-600/70 hover:bg-slate-500/70 disabled:opacity-50 text-white px-4 py-2 rounded-xl text-sm font-medium"
+                      className="btn btn-secondary btn-sm"
                     >
                       Claim refund
                     </button>
@@ -297,19 +296,19 @@ const MyEscrowsPanel = ({ refreshKey = 0, activeListingIds = [], onChanged, onCl
                       type="button"
                       disabled={busy}
                       onClick={() => onCloseListing(Number(escrow.listingId))}
-                      className="touch-target bg-slate-600/70 hover:bg-slate-500/70 disabled:opacity-50 text-white px-4 py-2 rounded-xl text-sm font-medium"
+                      className="btn btn-secondary btn-sm"
                       title="This order was paid through escrow; close it so nobody else can buy it"
                     >
                       Close listing #{escrow.listingId}
                     </button>
                   )}
 
-                  {busy && <Loader2 size={18} className="animate-spin text-emerald-400 self-center" />}
+                  {busy && <Loader2 size={16} className="animate-spin text-muted self-center" />}
                 </div>
 
                 {disputeFor === escrow.escrowId && (
-                  <div className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
-                    <label htmlFor={`dispute-${escrow.escrowId}`} className="block text-xs text-slate-400 mb-1">
+                  <div className="mt-3 rounded-sm border border-warning-line bg-warning-soft p-3">
+                    <label htmlFor={`dispute-${escrow.escrowId}`} className="field-label">
                       What went wrong? (a fingerprint of this text is stored on-chain as your evidence)
                     </label>
                     <textarea
@@ -318,7 +317,7 @@ const MyEscrowsPanel = ({ refreshKey = 0, activeListingIds = [], onChanged, onCl
                       onChange={(event) => setReason(event.target.value)}
                       rows={3}
                       maxLength={500}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                      className="input"
                       placeholder="e.g. The energy was never delivered."
                     />
                     <div className="flex gap-2 mt-2">
@@ -326,14 +325,14 @@ const MyEscrowsPanel = ({ refreshKey = 0, activeListingIds = [], onChanged, onCl
                         type="button"
                         disabled={busy}
                         onClick={() => submitDispute(escrow)}
-                        className="touch-target bg-amber-600/80 hover:bg-amber-500/80 disabled:opacity-50 text-white px-4 py-2 rounded-xl text-sm font-medium"
+                        className="btn btn-secondary btn-sm"
                       >
                         Submit dispute
                       </button>
                       <button
                         type="button"
                         onClick={() => setDisputeFor(null)}
-                        className="touch-target text-slate-400 hover:text-slate-200 px-3 py-2 text-sm"
+                        className="btn btn-ghost btn-sm"
                       >
                         Cancel
                       </button>

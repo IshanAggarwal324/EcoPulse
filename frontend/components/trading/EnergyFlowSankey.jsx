@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { analyticsApi } from '../../utils/api';
 import { useSocketEvent } from '../../context/SocketContext';
 import { SOCKET_EVENTS } from '../../constants/socketEvents';
-import { Loader2, AlertTriangle, Activity } from 'lucide-react';
+import { StatBlock, StatGrid } from '../kit/StatBlock';
+import { Empty, ErrorState, Skeleton } from '../kit/States';
 
 /**
  * Energy / carbon flow Sankey — Module 9.1.
@@ -11,7 +12,7 @@ import { Loader2, AlertTriangle, Activity } from 'lucide-react';
  * toggle, and re-fetches on blockchain events (`refreshKey`/socket). Renders a
  * dependency-free SVG Sankey (wallet → wallet flows) so no new chart lib is
  * bundled. Left column = net exporters (producers), middle = hubs, right = net
- * importers (consumers); kWh links are emerald, carbon-credit links are sky.
+ * importers (consumers); kWh links use the primary chart colour, carbon-credit links a second one.
  */
 
 const WINDOWS = [
@@ -21,11 +22,11 @@ const WINDOWS = [
 ];
 
 const NODE_COLORS = {
-  producer: '#34d399', // emerald-400
-  consumer: '#fbbf24', // amber-400
-  prosumer: '#a78bfa', // violet-400
+  producer: 'var(--chart-1)',
+  consumer: 'var(--chart-2)',
+  prosumer: 'var(--chart-4)',
 };
-const LINK_COLORS = { kWh: '#34d399', CC: '#38bdf8' };
+const LINK_COLORS = { kWh: 'var(--chart-1)', CC: 'var(--chart-5)' };
 
 const shortAddr = (a) => {
   const s = String(a || '');
@@ -103,7 +104,7 @@ export function layoutSankey(nodes, links, geom = {}) {
       const tx = t.x;
       const cx = sx + (tx - sx) / 2;
       const d = `M ${sx},${sy} C ${cx},${sy} ${cx},${ty} ${tx},${ty}`;
-      return { ...l, d, thickness, color: LINK_COLORS[l.unit] || '#64748b' };
+      return { ...l, d, thickness, color: LINK_COLORS[l.unit] || 'var(--chart-3)' };
     })
     .filter(Boolean);
 
@@ -121,7 +122,7 @@ export function layoutSankey(nodes, links, geom = {}) {
 const FlowTooltip = ({ children }) => <title>{children}</title>;
 
 const LegendDot = ({ color, label }) => (
-  <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+  <span className="inline-flex items-center gap-2 text-xs text-muted">
     <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: color }} />
     {label}
   </span>
@@ -180,29 +181,15 @@ const EnergyFlowSankey = ({ refreshKey = 0 }) => {
   const hasData = !!layout && layout.links.length > 0;
 
   return (
-    <div className="content-card">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+    <section className="panel panel-pad">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h3 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-            <Activity size={18} className="text-emerald-400" />
-            Energy flow
-          </h3>
-          <p className="text-sm text-slate-500 mt-1">
-            Who exported and imported energy and carbon credits between wallets.
-          </p>
+          <h2 className="panel-title">Energy flow</h2>
+          <p className="panel-desc">Who exported and imported energy and carbon credits between wallets.</p>
         </div>
-        <div className="flex rounded-lg border border-slate-600/60 overflow-hidden self-start">
+        <div className="segmented" role="group" aria-label="Time window">
           {WINDOWS.map((w) => (
-            <button
-              key={w.value}
-              type="button"
-              onClick={() => setWindowSel(w.value)}
-              className={`px-3 py-1.5 text-sm font-medium transition-colors ${
-                windowSel === w.value
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-slate-900/60 text-slate-300 hover:bg-slate-700/60'
-              }`}
-            >
+            <button key={w.value} type="button" className="segment" aria-pressed={windowSel === w.value} onClick={() => setWindowSel(w.value)}>
               {w.label}
             </button>
           ))}
@@ -210,25 +197,19 @@ const EnergyFlowSankey = ({ refreshKey = 0 }) => {
       </div>
 
       {data && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-          <Stat label="Energy traded" value={`${fmt(summary.totalEnergyKwh)} kWh`} accent="text-emerald-300" />
-          <Stat
+        <StatGrid className="mb-4">
+          <StatBlock label="Energy traded" value={`${fmt(summary.totalEnergyKwh)} kWh`} />
+          <StatBlock
             label="Verified"
             value={`${fmt(summary.verifiedEnergyKwh)} kWh`}
-            accent="text-teal-300"
-            hint={summary.totalEnergyKwh > 0 ? `${Math.round((summary.verifiedEnergyKwh / summary.totalEnergyKwh) * 100)}% of traded` : null}
+            note={summary.totalEnergyKwh > 0 ? `${Math.round((summary.verifiedEnergyKwh / summary.totalEnergyKwh) * 100)}% of traded` : undefined}
           />
-          <Stat label="Carbon moved" value={`${fmt(summary.totalCarbonCc)} CC`} accent="text-sky-300" />
-          <Stat
+          <StatBlock label="Carbon moved" value={`${fmt(summary.totalCarbonCc)} CC`} />
+          <StatBlock
             label={data.scope === 'wallet' ? 'Your net generation' : 'Wallets'}
-            value={
-              data.scope === 'wallet'
-                ? `${fmt(summary.netGenerationKwh)} kWh`
-                : `${summary.nodeCount || 0}`
-            }
-            accent="text-violet-300"
+            value={data.scope === 'wallet' ? `${fmt(summary.netGenerationKwh)} kWh` : `${summary.nodeCount || 0}`}
           />
-        </div>
+        </StatGrid>
       )}
 
       <div className="flex flex-wrap gap-x-4 gap-y-1 mb-3">
@@ -240,22 +221,9 @@ const EnergyFlowSankey = ({ refreshKey = 0 }) => {
       </div>
 
       {loading && !data ? (
-        <div className="flex flex-col items-center justify-center py-14 text-slate-400 gap-3">
-          <Loader2 className="h-7 w-7 animate-spin text-emerald-500" />
-          <p className="text-sm">Loading energy flow…</p>
-        </div>
+        <Skeleton className="h-48 w-full" />
       ) : error ? (
-        <div className="flex flex-col items-center justify-center py-12 text-slate-400 gap-3">
-          <AlertTriangle className="h-7 w-7 text-amber-400" />
-          <p className="text-sm">{error}</p>
-          <button
-            type="button"
-            onClick={() => load(windowSel)}
-            className="touch-target text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-700/60 text-slate-200 hover:bg-slate-700"
-          >
-            Retry
-          </button>
-        </div>
+        <ErrorState title="Could not load energy flow" message={error} onRetry={() => load(windowSel)} />
       ) : hasData ? (
         <div className="w-full overflow-x-auto">
           <svg
@@ -287,7 +255,7 @@ const EnergyFlowSankey = ({ refreshKey = 0 }) => {
                   width={layout.barW}
                   height={Math.max(2, n.height)}
                   rx={3}
-                  fill={NODE_COLORS[n.type] || '#64748b'}
+                  fill={NODE_COLORS[n.type] || 'var(--chart-3)'}
                 >
                   <FlowTooltip>
                     {`${n.name} (${n.type}) · out ${fmt(n.outValue)} · in ${fmt(n.inValue)}`}
@@ -297,7 +265,7 @@ const EnergyFlowSankey = ({ refreshKey = 0 }) => {
                   x={n.layer === 2 ? n.x - 8 : n.x + layout.barW + 8}
                   y={(n.y0 + n.y1) / 2 + 3}
                   textAnchor={n.layer === 2 ? 'end' : 'start'}
-                  className="fill-slate-400"
+                  className="fill-muted"
                   style={{ fontSize: 11, fontFamily: 'ui-monospace, monospace' }}
                 >
                   {n.name}
@@ -307,25 +275,13 @@ const EnergyFlowSankey = ({ refreshKey = 0 }) => {
           </svg>
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center py-12 text-slate-500 gap-2">
-          <Activity size={26} className="text-slate-600" />
-          <p className="text-sm">
-            {data?.scope === 'wallet'
-              ? 'No trades in this window yet. List or buy energy to see your flow.'
-              : 'No marketplace trades in this window.'}
-          </p>
-        </div>
+        <Empty
+          title="No trades in this window"
+          description={data?.scope === 'wallet' ? 'List or buy energy to see your flow.' : 'Marketplace trades appear here once they settle.'}
+        />
       )}
-    </div>
+    </section>
   );
 };
-
-const Stat = ({ label, value, accent, hint }) => (
-  <div className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2">
-    <p className="text-[11px] uppercase tracking-wider text-slate-500">{label}</p>
-    <p className={`text-base font-semibold ${accent}`}>{value}</p>
-    {hint && <p className="text-[10px] text-slate-500 mt-0.5">{hint}</p>}
-  </div>
-);
 
 export default EnergyFlowSankey;

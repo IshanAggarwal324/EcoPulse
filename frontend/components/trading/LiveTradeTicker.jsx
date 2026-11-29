@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Zap, Activity } from 'lucide-react';
 import { tradesApi } from '../../utils/api';
 import { useSocketEvent } from '../../context/SocketContext';
 import { SOCKET_EVENTS } from '../../constants/socketEvents';
@@ -49,19 +48,14 @@ const normalizeItem = (raw) => {
 
 const TickerChip = ({ item }) => (
   <div
-    className="shrink-0 flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800/60 border border-slate-700/40"
-    title={`Listing #${item.listingId ?? '—'} · ${item.seller} → ${item.buyer}`}
+    className="shrink-0 flex items-center gap-2 px-3 py-1 rounded-sm bg-sunken text-13 tabular-nums"
+    title={`Listing #${item.listingId ?? '—'}, ${item.seller} to ${item.buyer}`}
   >
-    <Zap size={14} className="text-amber-400 shrink-0" />
-    <span className="text-emerald-300 font-semibold tabular-nums">{fmt(item.kwh)} kWh</span>
-    <span className="text-slate-600">@</span>
-    <span className="text-slate-300 tabular-nums">{fmt(item.price, 4)} CC</span>
-    <span className="text-slate-500 text-xs tabular-nums">({fmt(item.pricePerKwh, 4)}/kWh)</span>
-    <span className="text-slate-600">·</span>
-    <span className="text-slate-400 text-xs font-mono">{item.seller}</span>
-    <span className="text-slate-600">→</span>
-    <span className="text-slate-400 text-xs font-mono">{item.buyer}</span>
-    <span className="text-slate-600 text-xs tabular-nums">{fmtTime(item.ts)}</span>
+    <span className="text-fg font-medium">{fmt(item.kwh)} kWh</span>
+    <span className="text-secondary">{fmt(item.price, 4)} CC</span>
+    <span className="text-muted text-xs">({fmt(item.pricePerKwh, 4)}/kWh)</span>
+    <span className="text-muted text-xs font-mono">{item.seller} → {item.buyer}</span>
+    <span className="text-muted text-xs">{fmtTime(item.ts)}</span>
   </div>
 );
 
@@ -100,37 +94,15 @@ const LiveTradeTicker = () => {
 
   useSocketEvent(SOCKET_EVENTS.SERVER.TRADE_EXECUTED, handleTrade);
 
-  const live = status === 'ready';
-
   return (
-    <section
-      aria-label="Live trade ticker"
-      className="content-card rounded-xl p-3 sm:p-4"
-    >
-      <div className="flex items-center gap-2 mb-2">
-        <span
-          className={`relative flex h-2.5 w-2.5 ${live ? '' : 'opacity-50'}`}
-          aria-hidden="true"
-        >
-          {live && (
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-          )}
-          <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${live ? 'bg-emerald-500' : 'bg-slate-500'}`} />
-        </span>
-        <Activity size={16} className="text-emerald-400" />
-        <h3 className="text-sm font-semibold text-slate-200">Live Trades</h3>
-        <span className="ml-auto text-xs text-slate-500 tabular-nums">{items.length}</span>
-      </div>
+    <section aria-label="Live trade ticker" className="panel px-4 py-2 flex flex-wrap items-center gap-3 min-w-0">
+      <h2 className="text-sm font-semibold text-fg shrink-0">Recent trades</h2>
 
-      <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-        {status === 'loading' && (
-          <p className="text-slate-500 text-sm py-2">Loading recent trades…</p>
-        )}
-        {status === 'error' && (
-          <p className="text-rose-400 text-sm py-2">Couldn’t load recent trades.</p>
-        )}
+      <div className="flex flex-1 min-w-0 gap-2 overflow-x-auto" tabIndex={items.length ? 0 : undefined}>
+        {status === 'loading' && <p className="text-muted text-13">Loading recent trades...</p>}
+        {status === 'error' && <p className="text-danger-text text-13">Could not load recent trades.</p>}
         {status !== 'loading' && status !== 'error' && items.length === 0 && (
-          <p className="text-slate-500 text-sm py-2">No trades yet — activity will stream in live.</p>
+          <p className="text-muted text-13">No trades yet. New trades appear here as they happen.</p>
         )}
         {items.map((item) => (
           <TickerChip key={item.id} item={item} />
