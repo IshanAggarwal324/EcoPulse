@@ -50,7 +50,7 @@ const CarbonBalanceChart = ({ walletHistory = [], platformVolume = [], mode = 'w
   if (mode === 'platform') {
     return (
       <div className="h-64 sm:h-72 min-w-0">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 1, height: 1 }}>
           <ComposedChart data={platformData} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
             <CartesianGrid {...gridProps} />
             <XAxis dataKey="label" {...axisProps} minTickGap={16} />
@@ -68,7 +68,7 @@ const CarbonBalanceChart = ({ walletHistory = [], platformVolume = [], mode = 'w
 
   return (
     <div className="h-64 sm:h-72 min-w-0">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 1, height: 1 }}>
         <ComposedChart data={walletData} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
           <CartesianGrid {...gridProps} />
           <XAxis dataKey="label" {...axisProps} minTickGap={16} />

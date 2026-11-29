@@ -12,7 +12,7 @@ import { CHART, axisProps, gridProps } from '../kit/chart';
 
 export default function SimulatorPreviewChartInner({ data }) {
   return (
-    <ResponsiveContainer width="100%" height="100%">
+    <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 1, height: 1 }}>
       <AreaChart data={data} margin={{ top: 4, right: 8, left: -24, bottom: 0 }}>
         <CartesianGrid {...gridProps} />
         <XAxis dataKey="hour" {...axisProps} tickFormatter={(h) => `${h}h`} interval={2} />

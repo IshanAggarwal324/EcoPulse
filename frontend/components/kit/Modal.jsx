@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { cn } from './cn';
@@ -6,6 +6,19 @@ import { cn } from './cn';
 // Radix handles the focus trap, Escape and returning focus to the trigger.
 // `busy` blocks dismissal while a request is in flight.
 const Modal = ({ open, onClose, title, description, children, footer, busy = false, className }) => {
+  // These dialogs are opened from state rather than a Radix trigger, so remember
+  // what had focus when they opened and return it on close.
+  const opener = useRef(null);
+  if (open && !opener.current) opener.current = document.activeElement;
+  const restoreFocus = (event) => {
+    const target = opener.current;
+    opener.current = null;
+    if (target?.isConnected) {
+      event.preventDefault();
+      target.focus();
+    }
+  };
+
   const block = (event) => {
     if (busy) event.preventDefault();
   };
@@ -14,6 +27,7 @@ const Modal = ({ open, onClose, title, description, children, footer, busy = fal
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[60] bg-scrim" />
         <Dialog.Content
+          onCloseAutoFocus={restoreFocus}
           onEscapeKeyDown={block}
           onPointerDownOutside={block}
           {...(description ? {} : { 'aria-describedby': undefined })}

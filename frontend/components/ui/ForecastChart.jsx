@@ -62,7 +62,7 @@ const ForecastChart = ({ predictions, compact = false }) => {
 
   return (
     <div className={compact ? 'h-56 min-w-0' : 'h-72 sm:h-80 lg:h-96 min-w-0'}>
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 1, height: 1 }}>
         <ComposedChart data={chartData} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
           <CartesianGrid {...gridProps} />
           <XAxis dataKey="dayLabel" {...axisProps} minTickGap={16} />

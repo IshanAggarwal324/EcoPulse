@@ -14,11 +14,9 @@ const ConfirmDialog = ({
   onCancel,
   children,
 }) => {
-  if (!open) return null;
-
   return (
     <Modal
-      open
+      open={open}
       onClose={onCancel}
       busy={loading}
       title={title}

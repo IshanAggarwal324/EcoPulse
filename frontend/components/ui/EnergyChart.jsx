@@ -30,7 +30,7 @@ const EnergyChart = memo(function EnergyChart({ data }) {
 
   return (
     <div className="w-full h-64 lg:h-72 min-w-0">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 1, height: 1 }}>
         <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid {...gridProps} />
           <XAxis dataKey="name" {...axisProps} interval="preserveStartEnd" minTickGap={24} />
