@@ -24,38 +24,38 @@ const POLL_MS = 45000;
 
 const STATUS_TONE = {
   up: {
-    pill: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400',
-    icon: 'bg-emerald-500/10 text-emerald-400',
-    dot: 'bg-emerald-400',
+    pill: 'bg-success-soft border-success-line text-success-text',
+    icon: 'bg-success-soft text-success-text',
+    dot: 'bg-success',
     label: 'Operational',
   },
   degraded: {
-    pill: 'bg-amber-500/10 border-amber-500/30 text-amber-400',
-    icon: 'bg-amber-500/10 text-amber-400',
-    dot: 'bg-amber-400',
+    pill: 'bg-warning-soft border-warning-line text-warning-text',
+    icon: 'bg-warning-soft text-warning-text',
+    dot: 'bg-warning',
     label: 'Degraded',
   },
   down: {
-    pill: 'bg-rose-500/10 border-rose-500/30 text-rose-400',
-    icon: 'bg-rose-500/10 text-rose-400',
-    dot: 'bg-rose-400',
+    pill: 'bg-danger-soft border-danger-line text-danger-text',
+    icon: 'bg-danger-soft text-danger-text',
+    dot: 'bg-danger',
     label: 'Down',
   },
 };
 
 const OVERALL_TONE = {
   healthy: {
-    cls: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+    cls: 'text-success-text bg-success-soft border-success-line',
     label: 'All systems operational',
     Icon: CheckCircle2,
   },
   degraded: {
-    cls: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
+    cls: 'text-warning-text bg-warning-soft border-warning-line',
     label: 'Degraded performance',
     Icon: AlertTriangle,
   },
   down: {
-    cls: 'text-rose-400 bg-rose-500/10 border-rose-500/30',
+    cls: 'text-danger-text bg-danger-soft border-danger-line',
     label: 'Critical outage',
     Icon: XCircle,
   },
@@ -143,8 +143,8 @@ const Health = () => {
 
   if (loading && !health) {
     return (
-      <div className="page-section w-full">
-        <SectionTitle title="System Health" subtitle="Unified service probes" />
+      <div className="space-y-6 pb-8 w-full">
+        <SectionTitle title="System health" subtitle="Unified service probes" />
         <PageLoader message="Probing services…" />
       </div>
     );
@@ -158,20 +158,17 @@ const Health = () => {
   const lastSync = blockchain.lastSync || {};
 
   return (
-    <div className="page-section w-full">
+    <div className="space-y-6 pb-8 w-full">
       <SectionTitle
-        title="System Health"
+        title="System health"
         subtitle="Unified probes for MongoDB, AI, GenAI, blockchain sync, and backend"
         action={
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setAutoRefresh((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition-colors ${
-                autoRefresh
-                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                  : 'bg-slate-800/60 text-slate-400 border-slate-700/40 hover:text-slate-200'
-              }`}
+              className="btn btn-secondary btn-sm"
+              aria-pressed={autoRefresh}
               title="Toggle auto-refresh"
             >
               <Activity size={14} />
@@ -181,7 +178,7 @@ const Health = () => {
               type="button"
               onClick={loadHealth}
               disabled={refreshing}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-800/60 text-slate-300 border border-slate-700/40 hover:bg-slate-800 transition-colors disabled:opacity-50"
+              className="btn btn-secondary btn-sm"
             >
               <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
               Refresh
@@ -191,10 +188,10 @@ const Health = () => {
       />
 
       {/* Overall status banner */}
-      <div className={`flex items-center gap-3 p-4 rounded-2xl border mb-6 ${overallCfg.cls}`}>
-        <overallCfg.Icon size={22} className="flex-shrink-0" />
+      <div className={`flex items-center gap-3 p-4 rounded-md border ${overallCfg.cls}`}>
+        <overallCfg.Icon size={16} className="flex-shrink-0" />
         <div className="min-w-0">
-          <p className="text-sm font-bold">{overallCfg.label}</p>
+          <p className="text-sm font-semibold">{overallCfg.label}</p>
           <p className="text-xs opacity-80 truncate">
             {health?.error
               ? health.error
@@ -211,32 +208,32 @@ const Health = () => {
           const lat = latencyLabel(probe.latencyMs);
           const sub = componentSub(key, probe);
           return (
-            <div key={key} className="content-card">
+            <div key={key} className="panel panel-pad">
               <div className="flex items-start justify-between gap-3 mb-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className={`p-2 rounded-lg flex-shrink-0 ${t.icon}`}>
-                    <Icon size={18} />
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className={`p-2 rounded-sm flex-shrink-0 ${t.icon}`}>
+                    <Icon size={16} />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-white truncate">{label}</p>
-                    <p className="text-[11px] text-slate-500 truncate">{sub}</p>
+                    <p className="text-sm font-semibold text-fg truncate">{label}</p>
+                    <p className="text-xs text-muted truncate">{sub}</p>
                   </div>
                 </div>
-                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border flex-shrink-0 ${t.pill}`}>
+                <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold border flex-shrink-0 ${t.pill}`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${t.dot}`} />
                   {t.label}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 {lat ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
-                    <Timer size={12} /> {lat}
+                  <span className="inline-flex items-center gap-1 text-xs text-muted">
+                    <Timer size={14} /> {lat}
                   </span>
                 ) : (
                   <span />
                 )}
                 {probe.error && (
-                  <span className="text-[11px] text-rose-400/90 truncate text-right" title={probe.error}>
+                  <span className="text-xs text-danger-text truncate text-right" title={probe.error}>
                     {probe.error}
                   </span>
                 )}
@@ -248,10 +245,10 @@ const Health = () => {
 
       {/* Blockchain detail */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="content-card">
-          <h3 className="text-sm font-semibold text-slate-200 mb-4 flex items-center gap-2">
-            <Boxes size={16} className="text-emerald-400" /> Blockchain sync
-          </h3>
+        <div className="panel panel-pad">
+          <h2 className="text-sm font-semibold text-fg mb-4 flex items-center gap-2">
+            <Boxes size={16} className="text-muted" /> Blockchain sync
+          </h2>
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
             <DetailRow label="Chain" value={blockchain.chainName || '—'} />
             <DetailRow label="Chain ID" value={blockchain.chainId != null ? String(blockchain.chainId) : '—'} />
@@ -269,10 +266,10 @@ const Health = () => {
         </div>
 
         {/* Backend detail */}
-        <div className="content-card">
-          <h3 className="text-sm font-semibold text-slate-200 mb-4 flex items-center gap-2">
-            <Server size={16} className="text-emerald-400" /> Backend process
-          </h3>
+        <div className="panel panel-pad">
+          <h2 className="text-sm font-semibold text-fg mb-4 flex items-center gap-2">
+            <Server size={16} className="text-muted" /> Backend process
+          </h2>
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
             <DetailRow label="Uptime" value={backend.uptimeLabel || '—'} />
             <DetailRow label="Node version" value={backend.nodeVersion || '—'} />
@@ -297,13 +294,13 @@ const Health = () => {
 
       {/* Legend + last updated */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-6">
-        <div className="flex items-center gap-4 text-[11px] text-slate-500">
-          <span className="inline-flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> Operational</span>
-          <span className="inline-flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" /> Degraded</span>
-          <span className="inline-flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-rose-400" /> Down</span>
+        <div className="flex items-center gap-4 text-xs text-muted">
+          <span className="inline-flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-success" /> Operational</span>
+          <span className="inline-flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-warning" /> Degraded</span>
+          <span className="inline-flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-danger" /> Down</span>
         </div>
         {lastUpdated && (
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-muted">
             Last updated {timeAgo(lastUpdated)}{autoRefresh ? ' · auto-refreshing every 30s' : ''}
           </p>
         )}
@@ -313,11 +310,11 @@ const Health = () => {
 };
 
 const DetailRow = ({ label, value, tone: rowTone = 'default' }) => (
-  <div className="flex items-center justify-between gap-4 py-1.5 border-b border-slate-800/50 last:border-0">
-    <dt className="text-xs text-slate-500">{label}</dt>
+  <div className="flex items-center justify-between gap-4 py-2 border-b border-line last:border-0">
+    <dt className="text-xs text-muted">{label}</dt>
     <dd
       className={`text-sm font-medium text-right truncate max-w-[60%] ${
-        rowTone === 'warn' ? 'text-amber-400' : 'text-slate-200'
+        rowTone === 'warn' ? 'text-warning-text' : 'text-fg'
       }`}
       title={value}
     >

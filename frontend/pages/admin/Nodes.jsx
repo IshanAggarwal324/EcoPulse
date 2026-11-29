@@ -9,7 +9,7 @@ import {
   Check,
 } from 'lucide-react';
 import SectionTitle from '../../components/ui/SectionTitle';
-import EmptyState from '../../components/ui/EmptyState';
+import { Empty } from '../../components/kit/States';
 import PageLoader from '../../components/ui/PageLoader';
 import NodeFormModal from '../../components/admin/NodeFormModal';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
@@ -140,12 +140,11 @@ const Nodes = () => {
     setPage(1);
   };
 
-  const selectClass =
-    'px-3 py-2.5 bg-slate-950 border border-slate-700/60 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40';
+  const selectClass = 'input w-auto';
   const meta = data.meta || {};
 
   return (
-    <div className="page-section w-full">
+    <div className="space-y-6 pb-8 w-full">
       <SectionTitle
         title="Nodes"
         subtitle="Energy node inventory and status"
@@ -154,7 +153,7 @@ const Nodes = () => {
             <button
               type="button"
               onClick={openCreate}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white text-sm font-semibold rounded-xl transition-all shadow-lg shadow-emerald-500/15"
+              className="btn btn-primary"
             >
               <Plus size={16} /> New node
             </button>
@@ -163,13 +162,13 @@ const Nodes = () => {
       />
 
       {!mutate && (
-        <div className="flex items-center gap-2 p-3 rounded-xl mb-4 bg-blue-500/10 border border-blue-500/25 text-blue-300 text-sm">
+        <div className="flex items-center gap-2 p-3 rounded-md mb-4 bg-info-soft border border-info-line text-info-text text-sm">
           <ShieldOff size={16} className="flex-shrink-0" />
           You have read-only access. Node mutations are restricted to admins.
         </div>
       )}
 
-      <div className="content-card mb-4">
+      <div className="panel panel-pad mb-4">
         <div className="flex flex-col sm:flex-row gap-3">
           <select aria-label="Filter by node type" value={typeFilter} onChange={(e) => { setTypeFilter(e.target.value); setPage(1); }} className={selectClass}>
             <option value="">All node types</option>
@@ -187,7 +186,7 @@ const Nodes = () => {
             <button
               type="button"
               onClick={clearFilters}
-              className="px-3 py-2.5 text-sm font-medium text-slate-400 hover:text-white border border-slate-700/60 rounded-lg hover:bg-slate-800 transition-colors"
+              className="btn btn-secondary"
             >
               Clear
             </button>
@@ -196,7 +195,7 @@ const Nodes = () => {
       </div>
 
       {error && data.nodes.length > 0 && (
-        <div className="flex items-center gap-2 p-3 rounded-xl mb-4 bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm">
+        <div className="flex items-center gap-2 p-3 rounded-md mb-4 bg-danger-soft border border-danger-line text-danger-text text-sm">
           <AlertCircle size={16} className="flex-shrink-0" />
           {error}
         </div>
@@ -207,18 +206,17 @@ const Nodes = () => {
       ) : data.nodes.length === 0 && error ? (
         <RetryCard message={error} onRetry={refresh} />
       ) : data.nodes.length === 0 ? (
-        <div className="content-card">
-          <EmptyState
-            illustration="nodes"
+        <div className="panel panel-pad">
+          <Empty
             title={hasFilters ? 'No matching nodes' : 'No nodes yet'}
             description={hasFilters ? 'Try adjusting your filters.' : 'Create your first energy node to get started.'}
           />
           {mutate && !hasFilters && (
-            <div className="flex justify-center -mt-6 pb-4">
+            <div className="flex justify-center pb-4">
               <button
                 type="button"
                 onClick={openCreate}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 hover:bg-emerald-500/20 rounded-xl text-sm font-medium transition-colors"
+                className="btn btn-secondary"
               >
                 <Plus size={16} /> New node
               </button>
@@ -226,84 +224,84 @@ const Nodes = () => {
           )}
         </div>
       ) : (
-        <div className="content-card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+        <div className="panel panel-pad overflow-hidden">
+          <div className="table-wrap">
+            <table className="table">
               <thead>
-                <tr className="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-800">
-                  <th className="px-4 py-3 font-semibold">Node</th>
-                  <th className="px-4 py-3 font-semibold">Type</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold hidden md:table-cell">Owner</th>
-                  <th className="px-4 py-3 font-semibold hidden lg:table-cell">Last reading</th>
-                  <th className="px-4 py-3 font-semibold hidden lg:table-cell">Created</th>
-                  <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                <tr>
+                  <th scope="col">Node</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" className="hidden md:table-cell">Owner</th>
+                  <th scope="col" className="hidden lg:table-cell">Last reading</th>
+                  <th scope="col" className="hidden lg:table-cell">Created</th>
+                  <th scope="col" className="num">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {data.nodes.map((n) => (
-                  <tr key={n._id} className="border-b border-slate-800/50 last:border-0 hover:bg-slate-800/20 transition-colors">
-                    <td className="px-4 py-3">
+                  <tr key={n._id}>
+                    <td>
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 flex-shrink-0">
+                        <div className="w-9 h-9 rounded-sm bg-sunken flex items-center justify-center text-muted flex-shrink-0">
                           <ServerIcon size={16} />
                         </div>
                         <div className="min-w-0">
-                          <p className="font-medium text-slate-200 truncate">{n.name}</p>
-                          {n.location && <p className="text-xs text-slate-500 truncate">{n.location}</p>}
+                          <p className="font-medium text-fg truncate">{n.name}</p>
+                          {n.location && <p className="text-xs text-muted truncate">{n.location}</p>}
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
-                      <p className="text-slate-300 text-xs font-medium">{NODE_TYPE_LABELS[n.nodeType] || n.nodeType}</p>
-                      <p className="text-slate-500 text-xs">{SOURCE_TYPE_LABELS[n.sourceType] || n.sourceType}</p>
+                    <td>
+                      <p className="text-secondary text-xs font-medium">{NODE_TYPE_LABELS[n.nodeType] || n.nodeType}</p>
+                      <p className="text-muted text-xs">{SOURCE_TYPE_LABELS[n.sourceType] || n.sourceType}</p>
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <StatusPill value={n.status} />
                     </td>
-                    <td className="px-4 py-3 hidden md:table-cell">
+                    <td className="hidden md:table-cell">
                       {n.ownerEmail ? (
                         <div className="min-w-0">
-                          <p className="text-slate-300 text-xs truncate">{n.ownerName || '—'}</p>
-                          <p className="text-slate-500 text-xs truncate">{n.ownerEmail}</p>
+                          <p className="text-secondary text-xs truncate">{n.ownerName || '—'}</p>
+                          <p className="text-muted text-xs truncate">{n.ownerEmail}</p>
                         </div>
                       ) : (
-                        <span className="text-slate-600 text-xs">Unassigned</span>
+                        <span className="text-muted text-xs">Unassigned</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 hidden lg:table-cell text-slate-400 text-xs" title={n.lastReadingAt || undefined}>
+                    <td className="hidden lg:table-cell" title={n.lastReadingAt || undefined}>
                       {n.lastReadingAt ? (
                         <span className="inline-flex items-center gap-1">
-                          <Check size={11} className="text-emerald-400" />
+                          <Check size={14} className="text-success-text" />
                           {timeAgo(n.lastReadingAt)}
                         </span>
                       ) : (
                         'Never'
                       )}
                     </td>
-                    <td className="px-4 py-3 hidden lg:table-cell text-slate-400 text-xs">{formatDate(n.createdAt)}</td>
-                    <td className="px-4 py-3">
+                    <td className="hidden lg:table-cell">{formatDate(n.createdAt)}</td>
+                    <td>
                       {mutate ? (
                         <div className="flex items-center justify-end gap-1">
                           <button
                             type="button"
                             onClick={() => openEdit(n)}
-                            className="p-1.5 text-slate-400 hover:text-emerald-400 hover:bg-emerald-500/10 rounded-lg transition-colors"
+                            className="p-2 text-muted hover:text-accent-text hover:bg-success-soft rounded-sm transition-colors"
                             title="Edit node"
                           >
-                            <Pencil size={15} />
+                            <Pencil size={16} />
                           </button>
                           <button
                             type="button"
                             onClick={() => setDeleteTarget(n)}
-                            className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
+                            className="p-2 text-muted hover:text-danger-text hover:bg-danger-soft rounded-sm transition-colors"
                             title="Delete node"
                           >
-                            <Trash2 size={15} />
+                            <Trash2 size={16} />
                           </button>
                         </div>
                       ) : (
-                        <span className="block text-right text-xs text-slate-600">—</span>
+                        <span className="block text-right text-xs text-muted">—</span>
                       )}
                     </td>
                   </tr>
@@ -337,15 +335,15 @@ const Nodes = () => {
         onClose={() => { setDeleteTarget(null); setCascade(false); }}
         onConfirm={handleDeleteConfirm}
       >
-        <label className="flex items-center gap-2.5 mt-3 cursor-pointer select-none">
+        <label className="flex items-center gap-3 mt-3 cursor-pointer select-none">
           <input
             type="checkbox"
             checked={cascade}
             onChange={(e) => setCascade(e.target.checked)}
             disabled={deleteLoading}
-            className="h-4 w-4 rounded border-slate-600 bg-slate-900 text-emerald-600 focus:ring-emerald-500"
+            className="check w-4"
           />
-          <span className="text-sm text-slate-300">Also delete this node's energy readings</span>
+          <span className="text-sm text-secondary">Also delete this node's energy readings</span>
         </label>
       </ConfirmDialog>
     </div>

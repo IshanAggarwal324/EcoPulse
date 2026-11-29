@@ -23,15 +23,14 @@ import { useVisibilityPolling } from '../../hooks/useVisibilityPolling';
 import { timeAgo } from '../../utils/adminFormat';
 
 const POLL_MS = 20000;
-const inputClass =
-  'w-full px-3 py-2.5 bg-slate-950 border border-slate-700/60 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40';
-const labelClass = 'block text-sm font-medium text-slate-300 mb-1.5';
+const inputClass = 'input';
+const labelClass = 'field-label';
 
 const MODE_BADGE = {
-  simulated: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
-  device: 'bg-blue-500/10 text-blue-400 border-blue-500/30',
-  public_api: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
-  hybrid: 'bg-fuchsia-500/10 text-fuchsia-400 border-fuchsia-500/30',
+  simulated: 'bg-warning-soft text-warning-text border-warning-line',
+  device: 'bg-info-soft text-info-text border-info-line',
+  public_api: 'bg-success-soft text-success-text border-success-line',
+  hybrid: 'bg-sunken text-secondary border-line',
 };
 
 const Ingestion = () => {
@@ -116,7 +115,7 @@ const Ingestion = () => {
 
   if (loading) {
     return (
-      <div className="page-section w-full">
+      <div className="space-y-6 pb-8 w-full">
         <SectionTitle title="Ingestion" subtitle="Unified energy-data sources" />
         <PageLoader message="Loading ingestion status…" />
       </div>
@@ -132,7 +131,7 @@ const Ingestion = () => {
   const lockedDown = mode?.lockdowns?.simulatorLockedDown;
 
   return (
-    <div className="page-section w-full">
+    <div className="space-y-6 pb-8 w-full">
       <SectionTitle
         title="Ingestion"
         subtitle="Simulator, device telemetry, and public grid pollers"
@@ -141,11 +140,8 @@ const Ingestion = () => {
             <button
               type="button"
               onClick={() => setAutoRefresh((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition-colors ${
-                autoRefresh
-                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                  : 'bg-slate-800/60 text-slate-400 border-slate-700/40 hover:text-slate-200'
-              }`}
+              className="btn btn-secondary btn-sm"
+              aria-pressed={autoRefresh}
               title="Toggle auto-refresh"
             >
               <Activity size={14} />
@@ -154,7 +150,7 @@ const Ingestion = () => {
             <button
               type="button"
               onClick={loadDashboard}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-800/60 text-slate-300 border border-slate-700/40 hover:bg-slate-800 transition-colors"
+              className="btn btn-secondary btn-sm"
             >
               <RefreshCw size={14} />
               Refresh
@@ -165,28 +161,28 @@ const Ingestion = () => {
 
       {/* Mode banner */}
       <div
-        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border mb-6 ${
+        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-md border ${
           lockedDown
-            ? 'bg-rose-500/10 border-rose-500/30'
-            : 'bg-slate-800/40 border-slate-700/40'
+            ? 'bg-danger-soft border-danger-line'
+            : 'bg-sunken border-line'
         }`}
       >
         <div className="flex items-center gap-3 min-w-0">
           {lockedDown ? (
-            <Lock size={20} className="flex-shrink-0 text-rose-400" />
+            <Lock size={16} className="flex-shrink-0 text-danger-text" />
           ) : (
-            <Database size={20} className="flex-shrink-0 text-emerald-400" />
+            <Database size={16} className="flex-shrink-0 text-muted" />
           )}
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <p className="text-sm font-bold text-white">
-                Mode: <span className={`px-2 py-0.5 rounded-md text-xs border ${MODE_BADGE[mode?.mode] || MODE_BADGE.simulated}`}>{mode?.mode}</span>
+              <p className="text-sm font-semibold text-fg">
+                Mode: <span className={`px-2 py-1 rounded-sm text-xs border ${MODE_BADGE[mode?.mode] || MODE_BADGE.simulated}`}>{mode?.mode}</span>
               </p>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-muted">
                 {mode?.environment} · {mode?.explicit ? 'env override' : 'default'}
               </span>
             </div>
-            <p className="text-xs opacity-80 mt-0.5">
+            <p className="text-xs opacity-80 mt-1">
               {lockedDown
                 ? 'Simulator locked down in production — demo/seed data disabled.'
                 : 'Capabilities: ' +
@@ -201,7 +197,7 @@ const Ingestion = () => {
           </div>
         </div>
         {!mode?.valid && (
-          <span className="inline-flex items-center gap-1.5 text-xs text-amber-400">
+          <span className="inline-flex items-center gap-2 text-xs text-warning-text">
             <AlertTriangle size={14} /> INGESTION_MODE invalid — using default
           </span>
         )}
@@ -233,15 +229,15 @@ const Ingestion = () => {
           <Row label="Readings emitted" value={(sim?.readingsEmitted ?? 0).toLocaleString()} />
           <Row label="Started" value={sim?.startedAt ? timeAgo(sim.startedAt) : '—'} />
           {lockedDown && (
-            <p className="text-xs text-rose-400 mt-2 flex items-center gap-1.5">
-              <Lock size={12} /> Locked down by INGESTION_MODE
+            <p className="text-xs text-danger-text mt-2 flex items-center gap-2">
+              <Lock size={14} /> Locked down by INGESTION_MODE
             </p>
           )}
         </SourceCard>
 
         {/* Device telemetry section */}
         <SourceCard
-          title="Device Telemetry"
+          title="Device telemetry"
           icon={Cpu}
           tone="blue"
           available={mode?.capabilities?.device}
@@ -252,52 +248,52 @@ const Ingestion = () => {
           <Row label="MQTT" value={devices?.mqtt?.connected ? 'Connected' : devices?.mqtt?.enabled ? 'Disconnected' : 'Disabled'} />
           <Row label="MQTT broker" value={devices?.mqtt?.brokerUrl || '—'} />
           <div className="mt-2">
-            <p className="text-[11px] uppercase tracking-wide text-slate-500 mb-1">Recent devices</p>
+            <p className="text-xs text-muted mb-1">Recent devices</p>
             {devices?.recent?.length ? (
               <div className="space-y-1 max-h-28 overflow-y-auto">
                 {devices.recent.slice(0, 6).map((d) => (
                   <div key={d.deviceId} className="flex items-center justify-between text-xs">
-                    <span className="text-slate-300 truncate max-w-[120px]">{d.deviceId}</span>
-                    <span className="text-slate-500">{timeAgo(d.at)}</span>
+                    <span className="text-secondary truncate max-w-[120px]">{d.deviceId}</span>
+                    <span className="text-muted">{timeAgo(d.at)}</span>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-slate-600">No device activity</p>
+              <p className="text-xs text-muted">No device activity</p>
             )}
           </div>
         </SourceCard>
 
         {/* Public API pollers section */}
         <SourceCard
-          title="Public API Pollers"
+          title="Public API pollers"
           icon={Globe}
           tone="violet"
           available={mode?.capabilities?.publicApi}
           note={!publicApi?.available ? 'subsystem not deployed (1.5)' : undefined}
         >
           {!publicApi?.available ? (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-muted">
               The public-grid ingestion subsystem is not deployed in this environment.
             </p>
           ) : (
             <>
               <Row label="Enabled sources" value={publicApi.enabled ?? 0} />
               <div className="mt-2">
-                <p className="text-[11px] uppercase tracking-wide text-slate-500 mb-1">Sources</p>
+                <p className="text-xs text-muted mb-1">Sources</p>
                 {publicApi.sources?.length ? (
                   <div className="space-y-1 max-h-40 overflow-y-auto">
                     {publicApi.sources.map((s) => (
                       <div key={s._id || s.providerKey} className="flex items-center justify-between text-xs gap-2">
-                        <span className="text-slate-300 truncate">{s.displayName || s.providerKey}</span>
-                        <span className={`flex-shrink-0 ${s.lastError ? 'text-rose-400' : 'text-emerald-400'}`}>
+                        <span className="text-secondary truncate">{s.displayName || s.providerKey}</span>
+                        <span className={`flex-shrink-0 ${s.lastError ? 'text-danger-text' : 'text-success-text'}`}>
                           {s.enabled ? (s.lastError ? 'error' : 'ok') : 'off'}
                         </span>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-600">No sources configured</p>
+                  <p className="text-xs text-muted">No sources configured</p>
                 )}
               </div>
             </>
@@ -306,14 +302,14 @@ const Ingestion = () => {
       </div>
 
       {/* Backfill tool (1.4.3) */}
-      <div className="content-card mb-6">
+      <div className="panel panel-pad">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-            <Upload size={16} className="text-emerald-400" /> Backfill / replay historical readings
-          </h3>
+          <h2 className="text-sm font-semibold text-fg flex items-center gap-2">
+            <Upload size={16} className="text-muted" /> Backfill / replay historical readings
+          </h2>
         </div>
         {!mutate && (
-          <div className="flex items-center gap-2 p-3 rounded-xl mb-4 bg-blue-500/10 border border-blue-500/25 text-blue-300 text-sm">
+          <div className="flex items-center gap-2 p-3 rounded-md mb-4 bg-info-soft border border-info-line text-info-text text-sm">
             <ShieldAlert size={16} className="flex-shrink-0" />
             Read-only access. Imports are restricted to admins.
           </div>
@@ -341,18 +337,18 @@ const Ingestion = () => {
                 type="checkbox"
                 checked={bfDryRun}
                 onChange={(e) => setBfDryRun(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-600 bg-slate-900 text-emerald-600 focus:ring-emerald-500"
+                className="check w-4"
               />
-              <span className="text-xs text-slate-300">Dry run (validate only)</span>
+              <span className="text-xs text-secondary">Dry run (validate only)</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={bfConfirmSim}
                 onChange={(e) => setBfConfirmSim(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-600 bg-slate-900 text-emerald-600 focus:ring-emerald-500"
+                className="check w-4"
               />
-              <span className="text-xs text-slate-300">Confirm simulated (prod)</span>
+              <span className="text-xs text-secondary">Confirm simulated (prod)</span>
             </label>
           </div>
         </div>
@@ -373,24 +369,24 @@ const Ingestion = () => {
             type="button"
             onClick={handleBackfill}
             disabled={!mutate || bfBusy}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-xl bg-emerald-500/90 hover:bg-emerald-500 text-white transition-colors disabled:opacity-50"
+            className="btn btn-secondary"
           >
-            {bfBusy ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
+            {bfBusy ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
             {bfDryRun ? 'Run dry run' : 'Import readings'}
           </button>
           {bfResult && (
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-muted">
               Requested {bfResult.requested} · Accepted {bfResult.accepted} · Rejected {bfResult.rejected}
             </span>
           )}
         </div>
         {bfResult?.errors?.length > 0 && (
-          <div className="mt-3 rounded-lg border border-rose-500/25 bg-rose-500/5 p-3 max-h-40 overflow-y-auto">
-            <p className="text-xs font-semibold text-rose-400 mb-1">
+          <div className="mt-3 rounded-sm border border-danger-line bg-danger-soft p-3 max-h-40 overflow-y-auto">
+            <p className="text-xs font-semibold text-danger-text mb-1">
               Errors ({bfResult.errorsTruncated ? '50+' : bfResult.errors.length})
             </p>
             {bfResult.errors.map((e, i) => (
-              <p key={i} className="text-xs text-slate-400">
+              <p key={i} className="text-xs text-muted">
                 row {e.row}: {e.error}
               </p>
             ))}
@@ -402,11 +398,11 @@ const Ingestion = () => {
 };
 
 const StatCard = ({ label, value, tone = 'default' }) => (
-  <div className="content-card">
-    <p className="text-[11px] uppercase tracking-wide text-slate-500 mb-1">{label}</p>
+  <div className="panel panel-pad">
+    <p className="text-13 text-muted">{label}</p>
     <p
-      className={`text-lg font-bold truncate ${
-        tone === 'good' ? 'text-emerald-400' : tone === 'bad' ? 'text-rose-400' : 'text-white'
+      className={`text-lg font-semibold truncate ${
+        tone === 'good' ? 'text-success-text' : tone === 'bad' ? 'text-danger-text' : 'text-fg'
       }`}
     >
       {value}
@@ -417,40 +413,40 @@ const StatCard = ({ label, value, tone = 'default' }) => (
 const SourceCard = ({ title, icon: Icon, available = true, locked = false, note, children }) => {
   const tone =
     locked || !available
-      ? { ring: 'border-slate-700/40', icon: 'text-slate-500' }
-      : { ring: 'border-slate-700/40', icon: 'text-emerald-400' };
+      ? { ring: 'border-line', icon: 'text-muted' }
+      : { ring: 'border-line', icon: 'text-success-text' };
   return (
-    <div className={`content-card ${tone.ring}`}>
+    <div className={`panel panel-pad ${tone.ring}`}>
       <div className="flex items-center justify-between mb-3">
-        <h4 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
+        <h3 className="text-sm font-semibold text-fg flex items-center gap-2">
           <Icon size={16} className={tone.icon} /> {title}
-        </h4>
-        <div className="flex items-center gap-1.5">
+        </h3>
+        <div className="flex items-center gap-2">
           {locked ? (
-            <span className="inline-flex items-center gap-1 text-[10px] text-rose-400">
-              <Lock size={11} /> locked
+            <span className="inline-flex items-center gap-1 text-xs text-danger-text">
+              <Lock size={14} /> locked
             </span>
           ) : available ? (
-            <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400">
-              <CheckCircle2 size={11} /> allowed
+            <span className="inline-flex items-center gap-1 text-xs text-success-text">
+              <CheckCircle2 size={14} /> allowed
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 text-[10px] text-slate-500">
-              <XCircle size={11} /> off
+            <span className="inline-flex items-center gap-1 text-xs text-muted">
+              <XCircle size={14} /> off
             </span>
           )}
         </div>
       </div>
-      {note && <p className="text-[11px] text-amber-400 mb-2">{note}</p>}
+      {note && <p className="text-xs text-warning-text mb-2">{note}</p>}
       {children}
     </div>
   );
 };
 
 const Row = ({ label, value }) => (
-  <div className="flex items-center justify-between text-xs py-1 border-b border-slate-800/40 last:border-0">
-    <span className="text-slate-500">{label}</span>
-    <span className="text-slate-200 font-medium">{value}</span>
+  <div className="flex items-center justify-between text-xs py-1 border-b border-line last:border-0">
+    <span className="text-muted">{label}</span>
+    <span className="text-fg font-medium">{value}</span>
   </div>
 );
 

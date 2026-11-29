@@ -13,6 +13,7 @@ import {
   Loader2,
   TrendingUp,
 } from 'lucide-react';
+import { StatBlock } from '../../components/kit/StatBlock';
 import SectionTitle from '../../components/ui/SectionTitle';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -99,26 +100,23 @@ const SyncStatus = () => {
     : null;
 
   const overallTone = !connected
-    ? { label: 'Disconnected', cls: 'text-rose-400 bg-rose-500/10 border-rose-500/30' }
+    ? { label: 'Disconnected', cls: 'text-danger-text bg-danger-soft border-danger-line' }
     : healthy
-      ? { label: 'Healthy', cls: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' }
-      : { label: 'Degraded', cls: 'text-amber-400 bg-amber-500/10 border-amber-500/30' };
+      ? { label: 'Healthy', cls: 'text-success-text bg-success-soft border-success-line' }
+      : { label: 'Degraded', cls: 'text-warning-text bg-warning-soft border-warning-line' };
 
   return (
-    <div className="page-section w-full">
+    <div className="space-y-6 pb-8 w-full">
       <SectionTitle
-        title="Sync Status"
+        title="Sync status"
         subtitle="Blockchain indexer health and control"
         action={
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setAutoRefresh((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition-colors ${
-                autoRefresh
-                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                  : 'bg-slate-800/60 text-slate-400 border-slate-700/40 hover:text-slate-200'
-              }`}
+              className="btn btn-secondary btn-sm"
+              aria-pressed={autoRefresh}
               title="Toggle auto-refresh"
             >
               <Activity size={14} />
@@ -128,7 +126,7 @@ const SyncStatus = () => {
               type="button"
               onClick={loadStatus}
               disabled={refreshing}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-800/60 text-slate-300 border border-slate-700/40 hover:bg-slate-800 transition-colors disabled:opacity-50"
+              className="btn btn-secondary btn-sm"
             >
               <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
               Refresh
@@ -138,18 +136,18 @@ const SyncStatus = () => {
       />
 
       {!mutate && (
-        <div className="flex items-center gap-2 p-3 rounded-xl mb-4 bg-blue-500/10 border border-blue-500/25 text-blue-300 text-sm">
+        <div className="flex items-center gap-2 p-3 rounded-md mb-4 bg-info-soft border border-info-line text-info-text text-sm">
           <ShieldOff size={16} className="flex-shrink-0" />
           You have read-only access. Force sync is restricted to admins.
         </div>
       )}
 
       {/* Overall status banner */}
-      <div className={`flex items-center justify-between gap-3 p-4 rounded-2xl border mb-6 ${overallTone.cls}`}>
+      <div className={`flex items-center justify-between gap-3 p-4 rounded-md border ${overallTone.cls}`}>
         <div className="flex items-center gap-3">
-          {connected ? <Link2 size={20} /> : <Link2Off size={20} />}
+          {connected ? <Link2 size={16} /> : <Link2Off size={16} />}
           <div>
-            <p className="text-sm font-bold">{overallTone.label}</p>
+            <p className="text-sm font-semibold">{overallTone.label}</p>
             <p className="text-xs opacity-80">
               {connected
                 ? `${status.chainName || 'Blockchain'} · chainId ${status.chainId ?? '—'}`
@@ -167,7 +165,7 @@ const SyncStatus = () => {
             type="button"
             onClick={handleForceSync}
             disabled={forceLoading || !connected}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 disabled:opacity-50 text-white text-sm font-semibold rounded-xl transition-all shadow-lg shadow-emerald-500/15"
+            className="btn btn-primary"
           >
             {forceLoading ? <Loader2 size={16} className="animate-spin" /> : <Zap size={16} />}
             Force sync
@@ -208,10 +206,10 @@ const SyncStatus = () => {
 
       {/* Last sync detail */}
       {status?.lastSync && (
-        <div className="content-card">
-          <h3 className="text-sm font-semibold text-slate-200 mb-4 flex items-center gap-2">
-            <Activity size={16} className="text-emerald-400" /> Last sync details
-          </h3>
+        <div className="panel panel-pad">
+          <h2 className="text-sm font-semibold text-fg mb-4 flex items-center gap-2">
+            <Activity size={16} className="text-muted" /> Last sync details
+          </h2>
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
             <DetailRow label="Status" value={status.lastSync.status || '—'} />
             <DetailRow label="Message" value={status.lastSync.message || '—'} />
@@ -240,7 +238,7 @@ const SyncStatus = () => {
       )}
 
       {lastUpdated && (
-        <p className="text-xs text-slate-600 mt-4 text-center">
+        <p className="text-xs text-muted mt-4 text-center">
           Last updated {timeAgo(lastUpdated)}{autoRefresh ? ' · auto-refreshing every 15s' : ''}
         </p>
       )}
@@ -248,23 +246,16 @@ const SyncStatus = () => {
   );
 };
 
-const StatCard = ({ icon: Icon, label, value, sub, tone = 'default' }) => (
-  <div className="content-card">
-    <div className="flex items-center gap-2 mb-2">
-      <div className={`p-1.5 rounded-lg ${tone === 'warn' ? 'bg-amber-500/10' : 'bg-emerald-500/10'}`}>
-        <Icon size={15} className={tone === 'warn' ? 'text-amber-400' : 'text-emerald-400'} />
-      </div>
-      <p className="text-[11px] uppercase tracking-wide text-slate-500">{label}</p>
-    </div>
-    <p className="text-lg font-bold text-white truncate">{value}</p>
-    {sub && <p className="text-[11px] text-slate-500 mt-0.5">{sub}</p>}
+const StatCard = ({ label, value, sub, tone = 'default' }) => (
+  <div className="panel">
+    <StatBlock label={label} value={value} note={sub} tone={tone === 'warn' ? 'warning' : undefined} />
   </div>
 );
 
 const DetailRow = ({ label, value }) => (
-  <div className="flex items-center justify-between gap-4 py-1.5 border-b border-slate-800/50 last:border-0">
-    <dt className="text-xs text-slate-500">{label}</dt>
-    <dd className="text-sm text-slate-200 font-medium text-right truncate max-w-[60%]" title={value}>{value}</dd>
+  <div className="flex items-center justify-between gap-4 py-2 border-b border-line last:border-0">
+    <dt className="text-xs text-muted">{label}</dt>
+    <dd className="text-sm text-fg font-medium text-right truncate max-w-[60%]" title={value}>{value}</dd>
   </div>
 );
 

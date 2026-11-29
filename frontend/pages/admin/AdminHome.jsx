@@ -8,11 +8,9 @@ import {
   RefreshCw,
   ScrollText,
   Activity,
-  ArrowUpRight,
   CheckCircle2,
   XCircle,
   Loader2,
-  Lock,
   Gauge,
   Database,
 } from 'lucide-react';
@@ -43,13 +41,13 @@ const MODULE_CARDS = [
   },
   {
     to: '/admin/report-jobs',
-    label: 'Report Jobs',
+    label: 'Report jobs',
     description: 'Report generation queue and retries',
     icon: FileText,
   },
   {
     to: '/admin/sync',
-    label: 'Sync Status',
+    label: 'Sync status',
     description: 'Blockchain indexer health and force sync',
     icon: RefreshCw,
   },
@@ -67,13 +65,13 @@ const MODULE_CARDS = [
   },
   {
     to: '/admin/audit-logs',
-    label: 'Audit Logs',
+    label: 'Audit logs',
     description: 'Immutable operational trail',
     icon: ScrollText,
   },
   {
     to: '/admin/health',
-    label: 'System Health',
+    label: 'System health',
     description: 'AI, GenAI, MongoDB & Sepolia probes',
     icon: Activity,
   },
@@ -82,22 +80,22 @@ const MODULE_CARDS = [
 const SyncBadge = ({ status }) => {
   if (status === 'loading') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
-        <Loader2 size={13} className="animate-spin" /> Checking…
+      <span className="inline-flex items-center gap-2 text-xs text-muted">
+        <Loader2 size={14} className="animate-spin" /> Checking…
       </span>
     );
   }
   if (status === 'ok') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-emerald-400">
-        <CheckCircle2 size={13} /> Connected
+      <span className="inline-flex items-center gap-2 text-xs text-success-text">
+        <CheckCircle2 size={14} /> Connected
       </span>
     );
   }
   if (status === 'error') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-rose-400">
-        <XCircle size={13} /> Unreachable
+      <span className="inline-flex items-center gap-2 text-xs text-danger-text">
+        <XCircle size={14} /> Unreachable
       </span>
     );
   }
@@ -135,42 +133,22 @@ const AdminHome = () => {
   const mutate = canMutate(user);
 
   return (
-    <div className="page-section w-full">
+    <div className="space-y-6 pb-8 w-full">
       <SectionTitle
-        title="Admin Overview"
-        subtitle="Operational control center for EcoPulse"
+        title="Admin overview"
+        subtitle="Operations for EcoPulse"
         action={<RoleBadge role={user?.role} />}
       />
 
-      <section className="content-card mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h3 className="text-lg font-bold text-white mb-1">
-              Welcome back, {user?.name?.split(' ')[0] || 'Admin'}
-            </h3>
-            <p className="text-sm text-slate-400">
-              Signed in as <span className="text-slate-300 font-medium">{user?.email}</span>
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {mutate ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
-                Full access
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-semibold">
-                <Lock size={12} /> Read-only access
-              </span>
-            )}
-          </div>
-        </div>
-      </section>
+      <p className="text-13 text-muted break-all">
+        Signed in as {user?.email}. {mutate ? 'Full access.' : 'Read-only access.'}
+      </p>
 
-      <section className="content-card mb-6">
+      <section className="panel panel-pad">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold text-slate-300 flex items-center gap-2">
-            <RefreshCw size={16} className="text-emerald-400" /> Blockchain Sync
-          </h3>
+          <h2 className="text-sm font-semibold text-secondary flex items-center gap-2">
+            <RefreshCw size={16} className="text-muted" /> Blockchain sync
+          </h2>
           <SyncBadge status={syncState} />
         </div>
         {syncState === 'ok' && syncData ? (
@@ -184,7 +162,7 @@ const AdminHome = () => {
             />
           </div>
         ) : (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted">
             {syncState === 'error'
               ? 'Unable to reach the sync service. The backend may be offline.'
               : 'Reading indexer status…'}
@@ -194,41 +172,33 @@ const AdminHome = () => {
           type="button"
           onClick={checkSync}
           disabled={syncState === 'loading'}
-          className="mt-4 text-xs font-medium text-emerald-400 hover:text-emerald-300 disabled:opacity-50"
+          className="btn btn-secondary btn-sm mt-3"
         >
           Refresh
         </button>
       </section>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <ul className="panel divide-y divide-line">
         {MODULE_CARDS.map(({ to, label, description, icon: Icon }) => (
-          <Link
-            key={to}
-            to={to}
-            className="content-card group hover:border-emerald-500/40 transition-all duration-200 cursor-pointer"
-          >
-            <div className="flex items-start justify-between mb-3">
-              <div className="p-2.5 bg-emerald-500/10 rounded-xl group-hover:bg-emerald-500/20 transition-colors">
-                <Icon className="text-emerald-400" size={20} />
-              </div>
-              <ArrowUpRight
-                size={18}
-                className="text-slate-600 group-hover:text-emerald-400 transition-colors"
-              />
-            </div>
-            <h4 className="text-base font-semibold text-white mb-1">{label}</h4>
-            <p className="text-sm text-slate-400 leading-relaxed">{description}</p>
-          </Link>
+          <li key={to}>
+            <Link to={to} className="flex items-center gap-3 px-4 py-3 hover:bg-sunken transition-colors">
+              <Icon className="text-muted shrink-0" size={16} />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-fg">{label}</span>
+                <span className="block text-13 text-muted">{description}</span>
+              </span>
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 };
 
 const Metric = ({ label, value }) => (
   <div>
-    <p className="text-[11px] uppercase tracking-wide text-slate-500 mb-0.5">{label}</p>
-    <p className="text-sm font-semibold text-slate-200 truncate">{value}</p>
+    <p className="text-xs text-muted mb-1">{label}</p>
+    <p className="text-sm font-semibold text-fg truncate">{value}</p>
   </div>
 );
 
