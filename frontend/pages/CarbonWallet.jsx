@@ -1,20 +1,11 @@
-import { lazy, Suspense, useState, useEffect, useCallback, useMemo } from 'react';
+import { lazy, Suspense, useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  Wallet,
-  RefreshCw,
-  ArrowDownLeft,
-  ArrowUpRight,
-  TrendingUp,
-  Award,
-  AlertCircle,
-  Send,
-  Flame,
-  Hourglass,
-  ArrowRight,
-} from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import SectionTitle from '../components/ui/SectionTitle';
-import SummaryCard from '../components/ui/SummaryCard';
+import { StatBlock, StatGrid } from '../components/kit/StatBlock';
+import { Empty, ErrorState, Skeleton } from '../components/kit/States';
+import Address from '../components/kit/Address';
+import Button from '../components/kit/Button';
 import PageLoader from '../components/ui/PageLoader';
 import { analyticsApi, carbonApi, settlementsApi, ApiError } from '../utils/api';
 import { useToast } from '../context/ToastContext';
@@ -33,11 +24,6 @@ const PERIOD_OPTIONS = [
 const num = (value) => {
   const n = Number(value);
   return Number.isFinite(n) ? n : 0;
-};
-
-const fmtAddr = (addr) => {
-  if (!addr || typeof addr !== 'string') return '—';
-  return addr.length > 10 ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : addr;
 };
 
 const LIFECYCLE_LABEL = {
@@ -129,218 +115,122 @@ const CarbonWallet = () => {
 
   const me = account ? account.toLowerCase() : null;
 
-  const cards = useMemo(() => [
-    {
-      label: 'Wallet Balance',
-      value: `${displayBalance.toFixed(2)} CC`,
-      icon: <Wallet size={24} className="text-emerald-400" />,
-      trend: 'On-chain balance',
-      positive: true,
-    },
-    {
-      label: 'Credits Received',
-      value: `${num(walletAnalytics?.creditsReceived).toFixed(2)} CC`,
-      icon: <ArrowDownLeft size={24} className="text-blue-400" />,
-      trend: `${walletAnalytics?.saleCount || 0} sales`,
-      positive: true,
-    },
-    {
-      label: 'Credits Spent',
-      value: `${num(walletAnalytics?.creditsSpent).toFixed(2)} CC`,
-      icon: <ArrowUpRight size={24} className="text-rose-400" />,
-      trend: `${walletAnalytics?.purchaseCount || 0} purchases`,
-      positive: false,
-    },
-    {
-      label: 'Net Flow',
-      value: `${num(walletAnalytics?.netFlow).toFixed(2)} CC`,
-      icon: <TrendingUp size={24} className="text-violet-400" />,
-      trend: `Last ${periodDays} days`,
-      positive: num(walletAnalytics?.netFlow) >= 0,
-    },
-    {
-      label: 'Retired',
-      value: carbonTotals?.totalRetired
-        ? `${num(carbonTotals.totalRetired).toLocaleString(undefined, { maximumFractionDigits: 0 })} CC`
-        : '—',
-      icon: <Award size={24} className="text-amber-400" />,
-      trend: carbonTotals?.totalRetirements != null ? `${carbonTotals.totalRetirements} retirements` : 'Permanently burned',
-      positive: true,
-    },
-  ], [displayBalance, walletAnalytics, carbonTotals, periodDays]);
+  const walletError = error && <ErrorState title="Could not load wallet data" message={error} onRetry={() => reload()} />;
 
   return (
-    <div className="page-section">
+    <div className="space-y-4 pb-8">
       <SectionTitle
-        title="Carbon Wallet"
-        subtitle="Your on-chain carbon-credit balance, flows, and pending settlements — unified."
-        action={
-          <button
-            type="button"
-            onClick={handleSync}
-            disabled={syncing || !account}
-            className="touch-target flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 disabled:opacity-50 text-white font-semibold rounded-xl transition-all duration-200 shadow-lg shadow-emerald-500/15 w-full sm:w-auto"
-          >
-            <RefreshCw size={18} className={syncing ? 'animate-spin' : ''} />
-            {syncing ? 'Refreshing…' : 'Refresh'}
-          </button>
-        }
+        title="Carbon wallet"
+        subtitle="Your on-chain carbon credit balance, flows and pending settlements."
+        action={account && (
+          <Button variant="primary" loading={syncing} onClick={handleSync}>
+            <RefreshCw size={16} />
+            Refresh
+          </Button>
+        )}
       />
 
-      {/* Link-wallet CTA when not connected */}
       {!account && (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-5 content-card rounded-xl">
-          <div className="flex items-start gap-3">
-            <Wallet size={22} className="text-emerald-400 mt-0.5" />
-            <div>
-              <p className="text-slate-200 font-medium">Connect your wallet</p>
-              <p className="text-slate-500 text-sm">
-                Link MetaMask to view your live carbon-credit balance, settlement status, and trading activity.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => connect().catch((e) => toast.error(e.message))}
-            disabled={connecting}
-            className="touch-target shrink-0 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 disabled:opacity-50 text-white font-medium px-4 py-2 rounded-xl transition-all duration-200"
-          >
-            {connecting ? 'Connecting…' : 'Connect Wallet'}
-          </button>
-        </div>
+        <section className="panel">
+          <Empty
+            title="Connect your wallet"
+            description="Connect MetaMask to see your carbon credit balance, settlement status and trading activity."
+            action={(
+              <Button variant="primary" loading={connecting} onClick={() => connect().catch((e) => toast.error(e.message))}>
+                Connect wallet
+              </Button>
+            )}
+          />
+        </section>
       )}
 
       {account && !isCorrectNetwork && (
-        <div className="flex items-center gap-3 p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl">
-          <AlertCircle size={20} className="text-amber-300 shrink-0" />
-          <p className="text-amber-300 text-sm">
-            Your wallet is on the wrong network (expected chain {expectedChainId}). Switch to view correct balances.
-          </p>
+        <div className="notice bg-warning-soft border-warning-line text-warning-text">
+          Your wallet is on the wrong network (expected chain {expectedChainId}). Switch to view correct balances.
         </div>
       )}
 
-      {error && (
-        <div className="flex items-center gap-3 p-4 bg-rose-500/10 border border-rose-500/20 rounded-xl">
-          <AlertCircle size={20} className="text-rose-300 shrink-0" />
-          <p className="text-rose-300 text-sm">{error}</p>
-        </div>
-      )}
+      {walletError}
 
-      {loading && account ? (
-        <PageLoader message="Loading wallet…" />
-      ) : (
+      {account && (
         <>
-          {account && (
-            <>
-              <div className="flex flex-wrap gap-2">
-                {PERIOD_OPTIONS.map((option) => (
-                  <button
-                    key={option.days}
-                    type="button"
-                    onClick={() => setPeriodDays(option.days)}
-                    className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
-                      periodDays === option.days
-                        ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                        : 'bg-slate-800/40 text-slate-500 border border-slate-700/30 hover:text-slate-200'
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
+          <div className="segmented" role="group" aria-label="Time range">
+            {PERIOD_OPTIONS.map((option) => (
+              <button key={option.days} type="button" className="segment" aria-pressed={periodDays === option.days} onClick={() => setPeriodDays(option.days)}>
+                {option.label}
+              </button>
+            ))}
+          </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-                {cards.map((card) => (
-                  <SummaryCard key={card.label} {...card} />
-                ))}
-              </div>
+          <StatGrid>
+            <StatBlock label="Wallet balance" value={`${displayBalance.toFixed(2)} CC`} loading={loading} />
+            <StatBlock label="Credits received" value={`${num(walletAnalytics?.creditsReceived).toFixed(2)} CC`} note={`${walletAnalytics?.saleCount || 0} sales`} loading={loading} />
+            <StatBlock label="Credits spent" value={`${num(walletAnalytics?.creditsSpent).toFixed(2)} CC`} note={`${walletAnalytics?.purchaseCount || 0} purchases`} loading={loading} />
+            <StatBlock label="Net flow" value={`${num(walletAnalytics?.netFlow).toFixed(2)} CC`} note={`Last ${periodDays} days`} loading={loading} />
+            <StatBlock
+              label="Retired"
+              value={carbonTotals?.totalRetired ? `${num(carbonTotals.totalRetired).toLocaleString(undefined, { maximumFractionDigits: 0 })} CC` : '—'}
+              note={carbonTotals?.totalRetirements != null ? `${carbonTotals.totalRetirements} retirements` : undefined}
+              loading={loading}
+            />
+          </StatGrid>
 
-              <div className="content-card rounded-xl p-4 sm:p-6">
-                <h3 className="text-slate-200 font-semibold mb-4">Balance history</h3>
-                <Suspense fallback={<PageLoader message="Loading chart…" />}>
-                  <CarbonBalanceChart
-                    walletHistory={walletAnalytics?.history || []}
-                    mode="wallet"
-                  />
-                </Suspense>
-              </div>
-            </>
-          )}
+          <section className="panel panel-pad">
+            <h2 className="panel-title mb-3">Balance history</h2>
+            {loading ? (
+              <Skeleton className="h-64 w-full" />
+            ) : (
+              <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                <CarbonBalanceChart walletHistory={walletAnalytics?.history || []} mode="wallet" />
+              </Suspense>
+            )}
+          </section>
 
-          {/* Pending settlements */}
-          {account && (
-            <div className="content-card rounded-xl p-4 sm:p-6">
-              <div className="flex items-center gap-2 mb-4">
-                <Hourglass size={18} className="text-amber-400" />
-                <h3 className="text-slate-200 font-semibold">Pending settlements</h3>
-                <span className="ml-auto text-xs text-slate-500">{pending.length}</span>
-              </div>
-
-              {pending.length === 0 ? (
-                <p className="text-slate-500 text-sm">No pending settlements. Deliveries are verified automatically.</p>
-              ) : (
-                <ul className="divide-y divide-slate-700/40">
-                  {pending.map((s) => {
-                    const role = me && s.seller === me ? 'Selling' : 'Buying';
-                    const counterparty = me && s.seller === me ? s.buyer : s.seller;
-                    const current = s?.lifecycle?.current || s.verificationStatus || 'pending';
-                    return (
-                      <li key={s._id || s.listingId} className="py-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-                        <span className="text-slate-400 text-sm w-20 shrink-0">{role}</span>
-                        <span className="text-slate-200 text-sm font-mono">{fmtAddr(counterparty)}</span>
-                        <span className="text-slate-500 text-sm">Listing #{s.listingId ?? '—'}</span>
-                        <span className="text-slate-500 text-sm tabular-nums">
-                          {num(s.onChainEnergy).toFixed(2)} kWh
-                        </span>
-                        <span className="ml-auto px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs">
-                          {LIFECYCLE_LABEL[current] || current}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+          <section className="panel">
+            <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-line">
+              <h2 className="panel-title">Pending settlements</h2>
+              <span className="badge badge-neutral">{pending.length}</span>
             </div>
-          )}
 
-          {/* Actions */}
-          {account && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <Link
-                to="/transactions"
-                className="content-card rounded-xl p-5 flex items-center gap-3 hover:border-emerald-500/40 transition-colors group"
-              >
-                <Send size={22} className="text-emerald-400" />
-                <div>
-                  <p className="text-slate-200 font-medium">Send / Retire credits</p>
-                  <p className="text-slate-500 text-sm">Transfer or burn carbon credits on-chain.</p>
-                </div>
-                <ArrowRight size={18} className="ml-auto text-slate-600 group-hover:text-emerald-400 transition-colors" />
-              </Link>
-              <Link
-                to="/transactions"
-                className="content-card rounded-xl p-5 flex items-center gap-3 hover:border-emerald-500/40 transition-colors group"
-              >
-                <Flame size={22} className="text-rose-400" />
-                <div>
-                  <p className="text-slate-200 font-medium">Retirement history</p>
-                  <p className="text-slate-500 text-sm">Review permanently burned credits.</p>
-                </div>
-                <ArrowRight size={18} className="ml-auto text-slate-600 group-hover:text-emerald-400 transition-colors" />
-              </Link>
-              <Link
-                to="/credits"
-                className="content-card rounded-xl p-5 flex items-center gap-3 hover:border-emerald-500/40 transition-colors group"
-              >
-                <Award size={22} className="text-amber-400" />
-                <div>
-                  <p className="text-slate-200 font-medium">Credit analytics</p>
-                  <p className="text-slate-500 text-sm">Platform-wide CC metrics and supply.</p>
-                </div>
-                <ArrowRight size={18} className="ml-auto text-slate-600 group-hover:text-emerald-400 transition-colors" />
-              </Link>
-            </div>
-          )}
+            {pending.length === 0 ? (
+              <Empty title="No pending settlements" description="Deliveries are verified automatically." />
+            ) : (
+              <div className="table-wrap">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Side</th>
+                      <th scope="col">Counterparty</th>
+                      <th scope="col">Listing</th>
+                      <th scope="col" className="num">Energy (kWh)</th>
+                      <th scope="col">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pending.map((s) => {
+                      const role = me && s.seller === me ? 'Selling' : 'Buying';
+                      const counterparty = me && s.seller === me ? s.buyer : s.seller;
+                      const current = s?.lifecycle?.current || s.verificationStatus || 'pending';
+                      return (
+                        <tr key={s._id || s.listingId}>
+                          <td>{role}</td>
+                          <td><Address value={counterparty} /></td>
+                          <td className="font-mono">#{s.listingId ?? '—'}</td>
+                          <td className="num">{num(s.onChainEnergy).toFixed(2)}</td>
+                          <td><span className="badge badge-warning">{LIFECYCLE_LABEL[current] || current}</span></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <nav aria-label="Credit actions" className="flex flex-wrap gap-2">
+            <Link to="/transactions" className="btn btn-secondary">Send or retire credits</Link>
+            <Link to="/credits" className="btn btn-ghost">Credit analytics</Link>
+          </nav>
         </>
       )}
     </div>
