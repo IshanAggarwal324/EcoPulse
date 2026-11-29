@@ -16,6 +16,7 @@ export default defineConfig({
   optimizeDeps: {
     // victory-vendor has no "." export (only d3-* subpaths) — do not include it here.
     include: ['recharts', 'react-is', 'react-redux', 'immer', 'leaflet', 'react-leaflet'],
+    esbuildOptions: { supported: { destructuring: true } },
   },
   resolve: {
     dedupe: ['react', 'react-dom', 'react-router-dom', 'react-is'],
