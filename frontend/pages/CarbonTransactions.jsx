@@ -1,21 +1,11 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  AlertTriangle,
-  ArrowDownLeft,
-  ArrowUpRight,
-  Coins,
-  Copy,
-  ExternalLink,
-  Loader2,
-  RefreshCw,
-  Send,
-  Wallet,
-} from 'lucide-react';
+import { RefreshCw, Copy, AlertTriangle } from 'lucide-react';
 import SectionTitle from '../components/ui/SectionTitle';
-import SummaryCard from '../components/ui/SummaryCard';
+import { StatBlock, StatGrid } from '../components/kit/StatBlock';
+import { Empty, SkeletonRows } from '../components/kit/States';
+import ConfirmDialog from '../components/admin/ConfirmDialog';
 import FormField from '../components/ui/FormField';
-import EmptyState from '../components/ui/EmptyState';
 import TransactionSummary from '../components/ui/TransactionSummary';
 import TransactionFilters from '../components/ui/TransactionFilters';
 import {
@@ -312,101 +302,55 @@ const CarbonTransactions = () => {
     }
   };
 
-  const summaryCards = [
-    {
-      label: 'Wallet Balance',
-      value: `${parseAmount(balance).toFixed(2)} CC`,
-      icon: <Wallet size={24} className="text-emerald-400" />,
-      trend: account ? formatAddress(account) : 'Not connected',
-      positive: true,
-    },
-    {
-      label: 'Credits Received',
-      value: `${(displaySummary.creditsReceived || 0).toFixed(2)} CC`,
-      icon: <ArrowDownLeft size={24} className="text-blue-400" />,
-      trend: 'Filtered total',
-      positive: true,
-    },
-    {
-      label: 'Credits Spent',
-      value: `${(displaySummary.creditsSpent || 0).toFixed(2)} CC`,
-      icon: <ArrowUpRight size={24} className="text-rose-400" />,
-      trend: `${displaySummary.listed || 0} listings`,
-      positive: false,
-    },
-    {
-      label: 'Net Flow',
-      value: `${(displaySummary.netFlow || 0).toFixed(2)} CC`,
-      icon: <Coins size={24} className="text-violet-400" />,
-      trend: `${displaySummary.showing ?? 0} transactions`,
-      positive: (displaySummary.netFlow || 0) >= 0,
-    },
-  ];
+  const available = `Available: ${parseAmount(balance).toFixed(2)} CC`;
+  const addressWarning = pendingTransfer && (recipientPasted || isAddressChecksumAmbiguous(pendingTransfer.recipient));
 
   return (
-    <div className="page-section">
+    <div className="space-y-4 pb-8">
       <SectionTitle
-        title="Carbon Credit Transactions"
-        subtitle="Transfer CC tokens, review marketplace settlements, and track your on-chain credit activity."
+        title="Transactions"
+        subtitle="Send carbon credits, retire them, and review your on-chain credit activity."
         action={
-          <button
-            type="button"
-            onClick={() => refreshAll(true)}
-            disabled={historyLoading}
-            className="touch-target flex items-center gap-2 px-5 py-3 bg-slate-700/80 hover:bg-slate-600/80 disabled:opacity-50 text-white font-medium rounded-xl transition-colors w-full sm:w-auto border border-slate-600/30"
-          >
-            <RefreshCw size={18} className={historyLoading ? 'animate-spin' : ''} />
+          <button type="button" onClick={() => refreshAll(true)} disabled={historyLoading} className="btn btn-secondary">
+            <RefreshCw size={16} className={historyLoading ? 'animate-spin' : ''} />
             {historyLoading ? 'Refreshing...' : 'Refresh'}
           </button>
         }
       />
 
       {!account && (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 content-card rounded-xl">
-          <p className="text-slate-400 text-sm">
-            Connect MetaMask to send credits and view your personal transaction ledger.
-          </p>
-          <button
-            type="button"
-            onClick={() => (hadPreviousSession ? reconnect() : connect()).catch(() => {})}
-            disabled={connecting}
-            className="touch-target shrink-0 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 disabled:opacity-50 text-white font-medium px-4 py-2 rounded-xl transition-all duration-200 shadow-lg shadow-emerald-500/15"
-          >
-            {connecting ? 'Connecting...' : 'Connect Wallet'}
+        <div className="notice bg-info-soft border-info-line text-info-text">
+          <p className="flex-1">Connect your wallet to send credits and view your personal ledger.</p>
+          <button type="button" onClick={() => (hadPreviousSession ? reconnect() : connect()).catch(() => {})} disabled={connecting} className="btn btn-secondary btn-sm">
+            {connecting ? 'Connecting...' : 'Connect wallet'}
           </button>
         </div>
       )}
 
       {account && !isCorrectNetwork && (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl">
-          <p className="text-amber-300 text-sm">Switch to the expected network before sending credits.</p>
-          <button
-            type="button"
-            onClick={() => ensureNetwork().catch((e) => toast.error(e.message))}
-            className="touch-target shrink-0 bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 font-medium px-4 py-2 rounded-xl transition-colors"
-          >
-            Switch Network
+        <div className="notice bg-warning-soft border-warning-line text-warning-text">
+          <p className="flex-1">Switch to the expected network before sending credits.</p>
+          <button type="button" onClick={() => ensureNetwork().catch((e) => toast.error(e.message))} className="btn btn-secondary btn-sm">
+            Switch network
           </button>
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        {summaryCards.map((card) => (
-          <SummaryCard key={card.label} {...card} />
-        ))}
-      </div>
+      <StatGrid>
+        <StatBlock label="Wallet balance" value={`${parseAmount(balance).toFixed(2)} CC`} note={account ? formatAddress(account) : 'Not connected'} />
+        <StatBlock label="Credits received" value={`${(displaySummary.creditsReceived || 0).toFixed(2)} CC`} note="Filtered total" />
+        <StatBlock label="Credits spent" value={`${(displaySummary.creditsSpent || 0).toFixed(2)} CC`} note={`${displaySummary.listed || 0} listings`} />
+        <StatBlock label="Net flow" value={`${(displaySummary.netFlow || 0).toFixed(2)} CC`} note={`${displaySummary.showing ?? 0} transactions`} />
+      </StatGrid>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
-        <div className="lg:col-span-1 content-card h-fit space-y-6">
+      <div className="grid grid-cols-1 xl:grid-cols-[18rem_minmax(0,1fr)] gap-4 items-start">
+        <section className="panel panel-pad space-y-4 min-w-0">
           <div>
-            <h3 className="text-xl font-bold text-white mb-1 flex items-center gap-2">
-              <Send size={20} className="text-emerald-400" />
-              Send Credits
-            </h3>
-            <p className="text-sm text-slate-500">Transfer CC directly to another wallet address.</p>
+            <h2 className="panel-title">Send credits</h2>
+            <p className="panel-desc">Transfer CC directly to another wallet address.</p>
           </div>
 
-          <form onSubmit={handleTransfer} className="space-y-4">
+          <form onSubmit={handleTransfer} className="space-y-3">
             <FormField
               id="recipient"
               label="Recipient address"
@@ -417,18 +361,18 @@ const CarbonTransactions = () => {
               required
               disabled={!account || !isCorrectNetwork || transferLoading}
             />
-            {recipient.trim() &&
-              (recipientPasted || isAddressChecksumAmbiguous(recipient)) && (
-                <p className="-mt-2 mb-1 text-xs flex items-start gap-1.5 text-amber-300">
-                  <AlertTriangle size={13} className="mt-0.5 shrink-0" />
-                  {recipientPasted
-                    ? 'This address was pasted — verify every character. Clipboard malware can silently swap addresses.'
-                    : 'This address has no mixed-case checksum and cannot be visually verified. Confirm it is correct.'}
-                </p>
-              )}
+            {recipient.trim() && (recipientPasted || isAddressChecksumAmbiguous(recipient)) && (
+              <p className="text-xs flex items-start gap-2 text-warning-text">
+                <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+                {recipientPasted
+                  ? 'This address was pasted. Verify every character; clipboard malware can silently swap addresses.'
+                  : 'This address has no mixed-case checksum and cannot be visually verified. Confirm it is correct.'}
+              </p>
+            )}
             <FormField
               id="amount"
-              label="Amount (CC)"
+              label="Amount"
+              unit="CC"
               type="number"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
@@ -436,26 +380,21 @@ const CarbonTransactions = () => {
               required
               disabled={!account || !isCorrectNetwork || transferLoading}
               error={formError}
-              hint={`Available: ${parseAmount(balance).toFixed(2)} CC`}
+              hint={available}
             />
-            <button
-              type="submit"
-              disabled={transferLoading || !account || !isCorrectNetwork}
-              className="touch-target w-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-xl transition-all duration-200 shadow-lg shadow-emerald-500/15"
-            >
-              {transferLoading ? 'Sending...' : 'Send Carbon Credits'}
+            <button type="submit" disabled={transferLoading || !account || !isCorrectNetwork} className="btn btn-primary w-full">
+              {transferLoading ? 'Sending...' : 'Send credits'}
             </button>
           </form>
 
-          <div className="pt-5 border-t border-slate-700/30">
-            <h4 className="text-base font-semibold text-white mb-1">Retire credits</h4>
-            <p className="text-sm text-slate-500 mb-3">
-              Permanently burn CC to claim a retirement certificate. This cannot be undone.
-            </p>
+          <div className="pt-4 border-t border-line">
+            <h3 className="text-sm font-semibold text-fg">Retire credits</h3>
+            <p className="panel-desc mb-3">Permanently burn CC to claim a retirement certificate. This cannot be undone.</p>
             <form onSubmit={handleRetire} className="space-y-3">
               <FormField
                 id="retireAmount"
-                label="Amount to retire (CC)"
+                label="Amount to retire"
+                unit="CC"
                 type="number"
                 value={retireAmount}
                 onChange={(e) => setRetireAmount(e.target.value)}
@@ -463,7 +402,7 @@ const CarbonTransactions = () => {
                 required
                 disabled={!account || !isCorrectNetwork || retiring}
                 error={retireError}
-                hint={`Available: ${parseAmount(balance).toFixed(2)} CC`}
+                hint={available}
               />
               <FormField
                 id="retireUri"
@@ -473,44 +412,23 @@ const CarbonTransactions = () => {
                 placeholder="ipfs://… or https://…"
                 disabled={!account || !isCorrectNetwork || retiring}
               />
-              <button
-                type="submit"
-                disabled={retiring || !account || !isCorrectNetwork}
-                className="touch-target w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-xl transition-all duration-200 shadow-lg shadow-amber-500/15"
-              >
-                {retiring ? 'Retiring...' : 'Retire Carbon Credits'}
+              <button type="submit" disabled={retiring || !account || !isCorrectNetwork} className="btn btn-secondary w-full">
+                {retiring ? 'Retiring...' : 'Retire credits'}
               </button>
             </form>
           </div>
 
-          <div className="pt-4 border-t border-slate-700/30 space-y-3">
-            <div className="bg-slate-900/40 p-3.5 rounded-xl border border-slate-700/30 text-sm">
-              <p className="text-slate-500 text-xs uppercase tracking-wider">Marketplace allowance</p>
-              <p className="text-white font-semibold mt-1.5">{parseAmount(allowance).toFixed(2)} CC</p>
-              <p className="text-[11px] text-slate-600 mt-1.5">
-                Approved for the energy trading contract to settle purchases.
-              </p>
+          <div className="pt-4 border-t border-line space-y-2">
+            <div className="text-sm">
+              <p className="text-13 text-muted">Marketplace allowance</p>
+              <p className="text-fg font-semibold tabular-nums">{parseAmount(allowance).toFixed(2)} CC</p>
+              <p className="text-xs text-muted">Approved for the energy trading contract to settle purchases.</p>
             </div>
-
-            <Link
-              to="/trading"
-              className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl border border-slate-600/40 text-slate-300 hover:bg-slate-700/30 text-sm font-medium transition-colors"
-            >
-              <Coins size={16} />
-              Open Energy Marketplace
-            </Link>
-
-            <button
-              type="button"
-              onClick={handleSync}
-              className="w-full py-2.5 rounded-xl bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 text-sm transition-colors border border-slate-600/20"
-            >
-              Sync blockchain ledger
-            </button>
-
+            <Link to="/trading" className="btn btn-ghost btn-sm w-full">Open trading</Link>
+            <button type="button" onClick={handleSync} className="btn btn-secondary btn-sm w-full">Sync blockchain ledger</button>
             {DEV_MINT_ENABLED && (
               <div>
-                <p className="text-[10px] text-slate-600 mb-2 uppercase tracking-wider">Dev tools</p>
+                <p className="text-xs text-muted mb-1">Dev tools</p>
                 <button
                   type="button"
                   onClick={() =>
@@ -522,68 +440,58 @@ const CarbonTransactions = () => {
                       .catch((e) => toast.error(e.message))
                   }
                   disabled={!account || !isCorrectNetwork}
-                  className="w-full bg-slate-700/40 hover:bg-slate-600/40 disabled:opacity-50 text-slate-400 text-sm py-2 rounded-xl border border-slate-600/20 transition-colors"
+                  className="btn btn-secondary btn-sm w-full"
                 >
                   Mint 100 CC to self
                 </button>
               </div>
             )}
           </div>
-        </div>
+        </section>
 
-        <div className="lg:col-span-2 content-card min-w-0">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-            <div>
-              <h3 className="text-lg sm:text-xl font-bold text-white">Credit Activity Ledger</h3>
-              <p className="text-sm text-slate-500 mt-1">
-                Indexed marketplace settlements mapped to carbon credit flows.
-              </p>
-            </div>
+        <section className="panel min-w-0">
+          <div className="px-4 py-3 border-b border-line">
+            <h2 className="panel-title">Credit ledger</h2>
+            <p className="panel-desc">Indexed marketplace settlements mapped to carbon credit flows.</p>
           </div>
 
-          <TransactionFilters
-            filterId={filter}
-            onFilterChange={setFilter}
-            periodDays={periodDays}
-            onPeriodChange={setPeriodDays}
-            listingId={listingId}
-            onListingIdChange={setListingId}
-            minPrice={minPrice}
-            onMinPriceChange={setMinPrice}
-            maxPrice={maxPrice}
-            onMaxPriceChange={setMaxPrice}
-            onClear={clearFilters}
-          />
-
-          <TransactionSummary summary={displaySummary} wallet={account} />
+          <div className="p-4 space-y-3">
+            <TransactionFilters
+              filterId={filter}
+              onFilterChange={setFilter}
+              periodDays={periodDays}
+              onPeriodChange={setPeriodDays}
+              listingId={listingId}
+              onListingIdChange={setListingId}
+              minPrice={minPrice}
+              onMinPriceChange={setMinPrice}
+              maxPrice={maxPrice}
+              onMaxPriceChange={setMaxPrice}
+              onClear={clearFilters}
+            />
+            <TransactionSummary summary={displaySummary} wallet={account} />
+          </div>
 
           {historyLoading && filteredHistory.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-slate-400 gap-3">
-              <div className="relative">
-                <div className="absolute inset-0 bg-emerald-500/15 rounded-full blur-lg animate-pulse" />
-                <Loader2 className="relative h-7 w-7 animate-spin text-emerald-500" />
-              </div>
-              <p className="text-sm">Loading transactions...</p>
-            </div>
+            <SkeletonRows label="Loading transactions" />
           ) : filteredHistory.length === 0 ? (
-            <EmptyState
-              illustration="credits"
+            <Empty
               title="No credit activity yet"
-              description="Complete an energy trade or sync from chain to populate your ledger."
+              description="Complete an energy trade or sync from chain to fill your ledger."
               actionTo="/trading"
-              actionLabel="Go to Marketplace"
+              actionLabel="Open trading"
             />
           ) : (
-            <div className="overflow-x-auto -mx-2 px-2">
-              <table className="w-full text-sm text-left min-w-[720px]">
+            <div className="table-wrap max-h-[32rem] overflow-y-auto border-t border-line">
+              <table className="table">
                 <thead>
-                  <tr className="text-slate-500 border-b border-slate-700/40">
-                    <th className="py-3 pr-4 font-medium text-xs uppercase tracking-wider">Activity</th>
-                    <th className="py-3 pr-4 font-medium text-xs uppercase tracking-wider">CC impact</th>
-                    <th className="py-3 pr-4 font-medium text-xs uppercase tracking-wider">Counterparty</th>
-                    <th className="py-3 pr-4 font-medium text-xs uppercase tracking-wider">Listing</th>
-                    <th className="py-3 pr-4 font-medium text-xs uppercase tracking-wider">Tx hash</th>
-                    <th className="py-3 font-medium text-xs uppercase tracking-wider">Time</th>
+                  <tr>
+                    <th scope="col">Activity</th>
+                    <th scope="col" className="num">CC impact</th>
+                    <th scope="col">Counterparty</th>
+                    <th scope="col">Listing</th>
+                    <th scope="col">Transaction</th>
+                    <th scope="col">Time</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -597,53 +505,43 @@ const CarbonTransactions = () => {
                           : trade.buyer || trade.seller;
 
                     return (
-                      <tr
-                        key={`${trade.txHash}-${trade.logIndex}`}
-                        onClick={() => setSelectedTx(trade)}
-                        className="border-b border-slate-700/20 text-slate-200 hover:bg-slate-800/30 cursor-pointer transition-colors"
-                      >
-                        <td className="py-3 pr-4">
-                          <span
-                            className={`text-xs px-2 py-1 rounded-lg font-medium ${
-                              info.direction === 'received'
-                                ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20'
-                                : info.direction === 'sent'
-                                  ? 'bg-rose-500/10 text-rose-300 border border-rose-500/20'
-                                  : 'bg-slate-500/10 text-slate-300 border border-slate-500/20'
+                      <tr key={`${trade.txHash}-${trade.logIndex}`} onClick={() => setSelectedTx(trade)} className="cursor-pointer">
+                        <td>
+                          <button
+                            type="button"
+                            className={`badge cursor-pointer ${
+                              info.direction === 'received' ? 'badge-success' : info.direction === 'sent' ? 'badge-info' : 'badge-neutral'
                             }`}
+                            aria-label={`${info.label}: show details for listing ${trade.listingId}`}
                           >
                             {info.label}
-                          </span>
+                          </button>
                         </td>
-                        <td className="py-3 pr-4 font-medium font-mono">
-                          {info.direction === 'received' && info.amount > 0 && (
-                            <span className="text-emerald-400">+{info.amount.toFixed(2)} CC</span>
-                          )}
-                          {info.direction === 'sent' && info.amount > 0 && (
-                            <span className="text-rose-400">-{info.amount.toFixed(2)} CC</span>
-                          )}
+                        <td className="num">
+                          {info.direction === 'received' && info.amount > 0 && <span className="text-success-text">+{info.amount.toFixed(2)} CC</span>}
+                          {info.direction === 'sent' && info.amount > 0 && <span className="text-fg">-{info.amount.toFixed(2)} CC</span>}
                           {info.direction === 'marketplace' && (
-                            <span className="text-slate-400">
-                              {info.amount > 0 ? `${info.amount.toFixed(2)} CC listed` : '—'}
-                            </span>
+                            <span className="text-muted">{info.amount > 0 ? `${info.amount.toFixed(2)} CC listed` : '—'}</span>
                           )}
                         </td>
-                        <td className="py-3 pr-4 font-mono text-xs">{formatAddress(counterparty)}</td>
-                        <td className="py-3 pr-4 font-mono">#{trade.listingId}</td>
-                        <td className="py-3 pr-4">
+                        <td className="font-mono text-13" title={counterparty}>{formatAddress(counterparty)}</td>
+                        <td className="font-mono">#{trade.listingId}</td>
+                        <td>
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               copyTxHash(trade.txHash);
                             }}
-                            className="inline-flex items-center gap-1 font-mono text-xs text-slate-500 hover:text-emerald-400 transition-colors"
+                            className="btn btn-ghost btn-sm font-mono"
+                            title={trade.txHash}
+                            aria-label={`Copy transaction hash ${trade.txHash}`}
                           >
                             {formatAddress(trade.txHash)}
-                            <Copy size={12} />
+                            <Copy size={14} />
                           </button>
                         </td>
-                        <td className="py-3 text-slate-500 text-xs">{formatDate(trade.blockTimestamp)}</td>
+                        <td className="whitespace-nowrap">{formatDate(trade.blockTimestamp)}</td>
                       </tr>
                     );
                   })}
@@ -651,167 +549,99 @@ const CarbonTransactions = () => {
               </table>
             </div>
           )}
-        </div>
+        </section>
       </div>
 
-      {retirements.length > 0 && (
-        <div className="content-card animate-fade-in-up">
-          <div className="flex items-center justify-between gap-3 mb-5">
-            <div>
-              <h3 className="text-lg font-bold text-white">Retirement certificates</h3>
-              <p className="text-sm text-slate-500 mt-1">
-                Credits you have permanently retired, indexed from chain.
-              </p>
+      {selectedTx && (
+        <section className="panel panel-pad">
+          <div className="flex items-start justify-between gap-4 mb-3">
+            <div className="min-w-0">
+              <h2 className="panel-title">Transaction details</h2>
+              <p className="text-13 text-muted font-mono break-all">{selectedTx.txHash}</p>
             </div>
+            <button type="button" onClick={() => setSelectedTx(null)} className="btn btn-ghost btn-sm">Close</button>
           </div>
-          <div className="overflow-x-auto -mx-2 px-2">
-            <table className="w-full text-sm text-left min-w-[560px]">
+          <dl className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm tabular-nums">
+            <div><dt className="text-13 text-muted">Event</dt><dd className="text-fg capitalize">{selectedTx.eventType}</dd></div>
+            <div><dt className="text-13 text-muted">Energy</dt><dd className="text-fg">{selectedTx.energyAmount || '—'}</dd></div>
+            <div><dt className="text-13 text-muted">Price</dt><dd className="text-fg">{selectedTx.price || '—'} CC</dd></div>
+            <div><dt className="text-13 text-muted">Block</dt><dd className="text-fg font-mono">{selectedTx.blockNumber ?? '—'}</dd></div>
+          </dl>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={() => copyTxHash(selectedTx.txHash)} className="btn btn-secondary btn-sm">
+              <Copy size={14} />
+              Copy hash
+            </button>
+            <Link to="/trading" className="btn btn-ghost btn-sm">Open trading</Link>
+          </div>
+        </section>
+      )}
+
+      {retirements.length > 0 && (
+        <section className="panel">
+          <div className="px-4 py-3 border-b border-line">
+            <h2 className="panel-title">Retirement certificates</h2>
+            <p className="panel-desc">Credits you have permanently retired, indexed from chain.</p>
+          </div>
+          <div className="table-wrap">
+            <table className="table">
               <thead>
-                <tr className="text-slate-500 border-b border-slate-700/40">
-                  <th className="py-3 pr-4 font-medium text-xs uppercase tracking-wider">ID</th>
-                  <th className="py-3 pr-4 font-medium text-xs uppercase tracking-wider">Amount</th>
-                  <th className="py-3 pr-4 font-medium text-xs uppercase tracking-wider">Certificate</th>
-                  <th className="py-3 pr-4 font-medium text-xs uppercase tracking-wider">Tx hash</th>
-                  <th className="py-3 font-medium text-xs uppercase tracking-wider">Time</th>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col" className="num">Amount (CC)</th>
+                  <th scope="col">Certificate</th>
+                  <th scope="col">Transaction</th>
+                  <th scope="col">Time</th>
                 </tr>
               </thead>
               <tbody>
                 {retirements.map((r) => (
-                  <tr key={`${r.retirementId}`} className="border-b border-slate-700/20 text-slate-200">
-                    <td className="py-3 pr-4 font-mono">#{r.retirementId}</td>
-                    <td className="py-3 pr-4 font-mono text-emerald-400">
-                      {parseAmount(r.amountEther ?? r.amount).toFixed(2)} CC
-                    </td>
-                    <td className="py-3 pr-4 text-xs max-w-[220px] truncate text-slate-400" title={r.certificateUri}>
-                      {r.certificateUri || '—'}
-                    </td>
-                    <td className="py-3 pr-4">
-                      <button
-                        type="button"
-                        onClick={() => copyTxHash(r.txHash)}
-                        className="inline-flex items-center gap-1 font-mono text-xs text-slate-500 hover:text-emerald-400 transition-colors"
-                      >
+                  <tr key={`${r.retirementId}`}>
+                    <td className="font-mono">#{r.retirementId}</td>
+                    <td className="num">{parseAmount(r.amountEther ?? r.amount).toFixed(2)}</td>
+                    <td className="max-w-56 truncate" title={r.certificateUri}>{r.certificateUri || '—'}</td>
+                    <td>
+                      <button type="button" onClick={() => copyTxHash(r.txHash)} className="btn btn-ghost btn-sm font-mono" title={r.txHash} aria-label={`Copy transaction hash ${r.txHash}`}>
                         {formatAddress(r.txHash)}
-                        <Copy size={12} />
+                        <Copy size={14} />
                       </button>
                     </td>
-                    <td className="py-3 text-slate-500 text-xs">{formatDate(r.blockTimestamp)}</td>
+                    <td className="whitespace-nowrap">{formatDate(r.blockTimestamp)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
       )}
 
-      {selectedTx && (
-        <div className="content-card animate-fade-in-up">
-          <div className="flex items-start justify-between gap-4 mb-5">
-            <div>
-              <h3 className="text-lg font-bold text-white">Transaction details</h3>
-              <p className="text-sm text-slate-500 mt-1 font-mono break-all">{selectedTx.txHash}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelectedTx(null)}
-              className="text-slate-500 hover:text-white text-sm transition-colors"
-            >
-              Close
-            </button>
-          </div>
-          <dl className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-            <div className="bg-slate-900/40 p-3.5 rounded-xl border border-slate-700/30">
-              <dt className="text-slate-500 text-xs uppercase tracking-wider">Event</dt>
-              <dd className="text-white font-medium mt-1.5 capitalize">{selectedTx.eventType}</dd>
-            </div>
-            <div className="bg-slate-900/40 p-3.5 rounded-xl border border-slate-700/30">
-              <dt className="text-slate-500 text-xs uppercase tracking-wider">Energy</dt>
-              <dd className="text-white font-medium mt-1.5">{selectedTx.energyAmount || '—'}</dd>
-            </div>
-            <div className="bg-slate-900/40 p-3.5 rounded-xl border border-slate-700/30">
-              <dt className="text-slate-500 text-xs uppercase tracking-wider">Price (CC)</dt>
-              <dd className="text-emerald-400 font-medium mt-1.5 font-mono">{selectedTx.price || '—'}</dd>
-            </div>
-            <div className="bg-slate-900/40 p-3.5 rounded-xl border border-slate-700/30">
-              <dt className="text-slate-500 text-xs uppercase tracking-wider">Block</dt>
-              <dd className="text-white font-medium mt-1.5 font-mono">{selectedTx.blockNumber ?? '—'}</dd>
-            </div>
-          </dl>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => copyTxHash(selectedTx.txHash)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-700/50 hover:bg-slate-600/50 text-sm text-white transition-colors border border-slate-600/20"
-            >
-              <Copy size={14} />
-              Copy hash
-            </button>
-            <Link
-              to="/trading"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-600/30 text-sm text-slate-300 hover:bg-slate-700/30 transition-colors"
-            >
-              <ExternalLink size={14} />
-              View marketplace
-            </Link>
-          </div>
-        </div>
-      )}
-
-      {pendingTransfer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="content-card max-w-md w-full animate-fade-in-up">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="p-1.5 bg-amber-500/10 rounded-lg">
-                <AlertTriangle className="text-amber-400" size={18} />
-              </div>
-              <h3 className="text-lg font-bold text-white">Confirm transfer</h3>
-            </div>
-
-            {(recipientPasted || isAddressChecksumAmbiguous(pendingTransfer.recipient)) && (
-              <div className="flex items-start gap-2 p-3 mb-4 rounded-lg text-xs bg-amber-500/10 border border-amber-500/30 text-amber-300">
-                <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-                <span>
-                  {recipientPasted
-                    ? 'You pasted this address. Clipboard malware can silently swap addresses — confirm every character below before sending.'
-                    : 'This address has no mixed-case checksum and cannot be visually verified. Make sure it is exactly right.'}
-                </span>
+      <ConfirmDialog
+        open={!!pendingTransfer}
+        title="Confirm transfer"
+        confirmLabel="Confirm transfer"
+        onConfirm={confirmTransfer}
+        onCancel={() => setPendingTransfer(null)}
+      >
+        {pendingTransfer && (
+          <div className="space-y-3 text-sm">
+            {addressWarning && (
+              <div className="notice bg-warning-soft border-warning-line text-warning-text text-xs">
+                {recipientPasted
+                  ? 'You pasted this address. Clipboard malware can silently swap addresses. Confirm every character below before sending.'
+                  : 'This address has no mixed-case checksum and cannot be visually verified. Make sure it is exactly right.'}
               </div>
             )}
-
-            <div className="space-y-3 text-sm">
-              <div>
-                <p className="text-slate-500 text-xs uppercase tracking-wider mb-1">Sending</p>
-                <p className="text-emerald-400 font-semibold font-mono text-lg">
-                  {pendingTransfer.amount.toFixed(2)} CC
-                </p>
-              </div>
-              <div>
-                <p className="text-slate-500 text-xs uppercase tracking-wider mb-1">To recipient</p>
-                <p className="text-white font-mono break-all text-sm">
-                  {pendingTransfer.recipient}
-                </p>
-              </div>
+            <div>
+              <p className="text-13 text-muted">Sending</p>
+              <p className="text-fg font-semibold tabular-nums text-xl">{pendingTransfer.amount.toFixed(2)} CC</p>
             </div>
-
-            <div className="mt-6 flex flex-col-reverse sm:flex-row gap-3">
-              <button
-                type="button"
-                onClick={() => setPendingTransfer(null)}
-                className="touch-target flex-1 py-3 rounded-xl border border-slate-600/40 text-slate-300 hover:bg-slate-700/30 font-medium transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={confirmTransfer}
-                className="touch-target flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white font-semibold transition-all duration-200 shadow-lg shadow-emerald-500/15"
-              >
-                Confirm transfer
-              </button>
+            <div>
+              <p className="text-13 text-muted">To recipient</p>
+              <p className="text-fg font-mono break-all">{pendingTransfer.recipient}</p>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </ConfirmDialog>
     </div>
   );
 };
