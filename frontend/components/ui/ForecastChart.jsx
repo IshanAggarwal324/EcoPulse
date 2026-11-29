@@ -10,6 +10,8 @@ import {
   Line,
   Legend,
 } from 'recharts';
+import { CHART, axisProps, gridProps } from '../kit/chart';
+import { Empty } from '../kit/States';
 
 const buildChartData = (predictions) =>
   predictions.map((day, idx) => {
@@ -29,6 +31,8 @@ const buildChartData = (predictions) =>
       ...day,
       generation_lower: generationLower,
       generation_upper: generationUpper,
+      generationBand: [generationLower, generationUpper],
+      consumptionBand: [consumptionLower, consumptionUpper],
       consumption_lower: consumptionLower,
       consumption_upper: consumptionUpper,
       dayLabel: new Date(day.timestamp).toLocaleDateString(undefined, {
@@ -45,135 +49,44 @@ const tooltipFormatter = (value, name) => {
   return [`${Number(value).toFixed(2)} kW`, name];
 };
 
-const ForecastChart = ({ predictions, compact = false, bandIdPrefix = 'fc' }) => {
-  const chartData = buildChartData(predictions);
-
+const ForecastChart = ({ predictions, compact = false }) => {
   if (!predictions?.length) {
     return (
-      <div className={`flex items-center justify-center text-slate-400 ${compact ? 'h-48' : 'h-64'}`}>
-        <p className="text-sm">No forecast data available.</p>
+      <div className={`flex items-center justify-center ${compact ? 'h-48' : 'h-64'}`}>
+        <Empty title="No forecast data" />
       </div>
     );
   }
 
-  const genBandId = `${bandIdPrefix}-gen`;
-  const conBandId = `${bandIdPrefix}-con`;
+  const chartData = buildChartData(predictions);
 
   return (
-    <div className={compact ? 'h-56' : 'h-72 sm:h-80 lg:h-96'}>
+    <div className={compact ? 'h-56 min-w-0' : 'h-72 sm:h-80 lg:h-96 min-w-0'}>
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-          <defs>
-            <linearGradient id={genBandId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#10b981" stopOpacity={0.24} />
-              <stop offset="100%" stopColor="#10b981" stopOpacity={0.05} />
-            </linearGradient>
-            <linearGradient id={conBandId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#f43f5e" stopOpacity={0.2} />
-              <stop offset="100%" stopColor="#f43f5e" stopOpacity={0.05} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
-          <XAxis dataKey="dayLabel" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
-          <YAxis
-            yAxisId="power"
-            stroke="#94a3b8"
-            fontSize={11}
-            tickLine={false}
-            axisLine={false}
-            tickFormatter={(value) => `${value}`}
-          />
-          <YAxis
-            yAxisId="confidence"
-            orientation="right"
-            stroke="#cbd5e1"
-            fontSize={11}
-            tickLine={false}
-            axisLine={false}
-            domain={[0, 100]}
-            tickFormatter={(value) => `${value}%`}
-          />
+        <ComposedChart data={chartData} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+          <CartesianGrid {...gridProps} />
+          <XAxis dataKey="dayLabel" {...axisProps} minTickGap={16} />
+          <YAxis yAxisId="power" {...axisProps} width={52} unit=" kW" />
+          <YAxis yAxisId="confidence" orientation="right" {...axisProps} width={44} domain={[0, 100]} unit="%" />
           <Tooltip
             formatter={tooltipFormatter}
+            isAnimationActive={false}
             contentStyle={{
-              backgroundColor: '#0f172a',
-              border: '1px solid #334155',
-              borderRadius: '0.75rem',
-              color: '#f8fafc',
-              fontSize: '12px',
+              backgroundColor: 'var(--raised)',
+              border: '1px solid var(--line)',
+              borderRadius: 6,
+              color: 'var(--fg)',
+              fontSize: 12,
             }}
-            labelStyle={{ color: '#cbd5e1' }}
+            labelStyle={{ color: 'var(--muted)' }}
           />
-          {!compact && <Legend wrapperStyle={{ fontSize: '12px' }} />}
+          {!compact && <Legend iconType="plainline" wrapperStyle={{ fontSize: 12 }} />}
 
-          <Area
-            yAxisId="power"
-            type="monotone"
-            dataKey="generation_upper"
-            stroke="none"
-            fill={`url(#${genBandId})`}
-            fillOpacity={1}
-            legendType="none"
-            activeDot={false}
-          />
-          <Area
-            yAxisId="power"
-            type="monotone"
-            dataKey="generation_lower"
-            stroke="none"
-            fill="#0f172a"
-            fillOpacity={1}
-            legendType="none"
-            activeDot={false}
-          />
-          <Area
-            yAxisId="power"
-            type="monotone"
-            dataKey="consumption_upper"
-            stroke="none"
-            fill={`url(#${conBandId})`}
-            fillOpacity={1}
-            legendType="none"
-            activeDot={false}
-          />
-          <Area
-            yAxisId="power"
-            type="monotone"
-            dataKey="consumption_lower"
-            stroke="none"
-            fill="#0f172a"
-            fillOpacity={1}
-            legendType="none"
-            activeDot={false}
-          />
-          <Line
-            yAxisId="power"
-            type="monotone"
-            dataKey="predicted_generation"
-            stroke="#10b981"
-            strokeWidth={2.5}
-            dot={{ r: 3 }}
-            name="Predicted generation"
-          />
-          <Line
-            yAxisId="power"
-            type="monotone"
-            dataKey="predicted_consumption"
-            stroke="#f43f5e"
-            strokeWidth={2.5}
-            dot={{ r: 3 }}
-            name="Predicted consumption"
-          />
-          <Line
-            yAxisId="confidence"
-            type="monotone"
-            dataKey="confidencePercent"
-            stroke="#a78bfa"
-            strokeDasharray="6 4"
-            strokeWidth={2}
-            dot={{ r: 2 }}
-            name="Prediction confidence"
-          />
+          <Area yAxisId="power" type="monotone" dataKey="generationBand" stroke="none" fill={CHART.primary} fillOpacity={0.14} legendType="none" tooltipType="none" activeDot={false} isAnimationActive={false} />
+          <Area yAxisId="power" type="monotone" dataKey="consumptionBand" stroke="none" fill={CHART.neutral} fillOpacity={0.14} legendType="none" tooltipType="none" activeDot={false} isAnimationActive={false} />
+          <Line yAxisId="power" type="monotone" dataKey="predicted_generation" stroke={CHART.primary} strokeWidth={1.5} strokeDasharray="6 3" dot={false} name="Predicted generation" isAnimationActive={false} />
+          <Line yAxisId="power" type="monotone" dataKey="predicted_consumption" stroke={CHART.neutral} strokeWidth={1.5} strokeDasharray="2 3" dot={false} name="Predicted consumption" isAnimationActive={false} />
+          <Line yAxisId="confidence" type="monotone" dataKey="confidencePercent" stroke={CHART.series5} strokeWidth={1} strokeDasharray="8 3 2 3" dot={false} name="Prediction confidence" isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>
