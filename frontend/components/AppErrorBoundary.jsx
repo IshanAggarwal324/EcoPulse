@@ -25,10 +25,10 @@ export default class AppErrorBoundary extends React.Component {
   render() {
     if (this.state.error) {
       return (
-        <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-slate-900 px-4 gap-4">
-          <AlertCircle className="h-12 w-12 text-rose-400" />
-          <h1 className="text-xl font-bold text-white">Something went wrong</h1>
-          <p className="text-slate-400 text-sm text-center max-w-md">
+        <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-bg px-4 gap-4">
+          <AlertCircle className="h-12 w-12 text-danger-text" />
+          <h1 className="text-xl font-semibold text-fg">Something went wrong</h1>
+          <p className="text-muted text-sm text-center max-w-md">
             {isDev
               ? (this.state.error?.message || 'An unexpected error stopped the app.')
               : 'An unexpected error stopped the app. Please reload the page or try again later.'}
@@ -36,7 +36,7 @@ export default class AppErrorBoundary extends React.Component {
           <button
             type="button"
             onClick={this.handleReload}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium"
+            className="btn btn-primary"
           >
             <RefreshCw size={16} />
             Reload page

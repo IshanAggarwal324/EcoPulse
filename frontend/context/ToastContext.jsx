@@ -18,9 +18,9 @@ const ICONS = {
 };
 
 const STYLES = {
-  success: 'border-emerald-500/40 bg-emerald-950/90 text-emerald-100',
-  error: 'border-rose-500/40 bg-rose-950/90 text-rose-100',
-  info: 'border-blue-500/40 bg-blue-950/90 text-blue-100',
+  success: 'text-success-text',
+  error: 'text-danger-text',
+  info: 'text-info-text',
 };
 
 function ToastViewport({ toasts, onDismiss }) {
@@ -42,14 +42,14 @@ function ToastViewport({ toasts, onDismiss }) {
             <div
               key={t.id}
               role="alert"
-              className={`toast-enter flex items-start gap-3 p-4 rounded-xl border shadow-lg backdrop-blur-md ${STYLES[t.type]}`}
+              className="toast-enter flex items-start gap-3 p-4 bg-raised border border-line rounded-md shadow-raised"
             >
-              <Icon size={20} className="flex-shrink-0 mt-0.5" />
-              <p className="text-sm font-medium flex-1 leading-snug">{t.message}</p>
+              <Icon size={16} className={`flex-shrink-0 mt-0.5 ${STYLES[t.type] || STYLES.info}`} aria-hidden="true" />
+              <p className="text-sm text-fg flex-1 leading-snug break-words min-w-0">{t.message}</p>
               <button
                 type="button"
                 onClick={() => onDismiss(t.id)}
-                className="flex-shrink-0 p-1 rounded-md opacity-70 hover:opacity-100 transition-opacity min-h-[44px] min-w-[44px] flex items-center justify-center -m-2"
+                className="btn btn-ghost btn-sm btn-icon -m-2"
                 aria-label="Dismiss"
               >
                 <X size={16} />

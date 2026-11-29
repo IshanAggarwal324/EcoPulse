@@ -1,21 +1,14 @@
 import React, { memo } from 'react';
 
+// Page header: title, optional one-line description, primary action on the right.
 const SectionTitle = memo(function SectionTitle({ title, subtitle, action }) {
   return (
-    <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-8">
+    <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-6">
       <div className="min-w-0 flex-1">
-        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-1.5 break-words">
-          {title}
-        </h2>
-        {subtitle && (
-          <p className="text-slate-500 text-sm leading-relaxed">{subtitle}</p>
-        )}
+        <h1 className="text-2xl font-semibold text-fg break-words">{title}</h1>
+        {subtitle && <p className="mt-1 text-13 text-muted">{subtitle}</p>}
       </div>
-      {action && (
-        <div className="flex-shrink-0 w-full sm:w-auto [&_button]:w-full sm:[&_button]:w-auto">
-          {action}
-        </div>
-      )}
+      {action && <div className="flex flex-wrap items-center gap-2 shrink-0">{action}</div>}
     </header>
   );
 });
