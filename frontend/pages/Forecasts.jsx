@@ -23,7 +23,7 @@ const ForecastSummaryCards = ({ predictions }) => {
   const { avgGeneration, avgConsumption, avgConfidence } = forecastSummary(predictions);
 
   return (
-    <StatGrid className="grid-cols-1 sm:grid-cols-3">
+    <StatGrid>
       <StatBlock label="Average predicted generation" value={`${avgGeneration.toFixed(2)} kW`} />
       <StatBlock label="Average predicted consumption" value={`${avgConsumption.toFixed(2)} kW`} />
       <StatBlock label="Average confidence" value={`${avgConfidence.toFixed(0)}%`} />

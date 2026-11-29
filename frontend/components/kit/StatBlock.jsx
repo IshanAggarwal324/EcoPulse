@@ -26,7 +26,7 @@ export const StatBlock = ({ label, value, note, tone, loading = false }) => (
 
 // One bordered strip with hairline dividers, rather than a wall of cards.
 export const StatGrid = ({ children, className }) => (
-  <div className={cn('grid gap-px bg-line border border-line rounded-md overflow-hidden grid-cols-2 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]', className)}>
+  <div className={cn('flex flex-wrap gap-px bg-line border border-line rounded-md overflow-hidden [&>*]:grow [&>*]:basis-36', className)}>
     {children}
   </div>
 );

@@ -38,3 +38,9 @@ export const ChartTooltip = ({ active, payload, label, unit = '' }) => {
     </div>
   );
 };
+
+// Legend labels stay in text colour; the series colour is carried by the marker.
+export const legendProps = {
+  wrapperStyle: { fontSize: 12 },
+  formatter: (value) => <span style={{ color: 'var(--secondary)' }}>{value}</span>,
+};

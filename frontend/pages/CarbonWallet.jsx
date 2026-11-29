@@ -6,7 +6,6 @@ import { StatBlock, StatGrid } from '../components/kit/StatBlock';
 import { Empty, ErrorState, Skeleton } from '../components/kit/States';
 import Address from '../components/kit/Address';
 import Button from '../components/kit/Button';
-import PageLoader from '../components/ui/PageLoader';
 import { analyticsApi, carbonApi, settlementsApi, ApiError } from '../utils/api';
 import { useToast } from '../context/ToastContext';
 import { useWallet } from '../context/WalletContext';

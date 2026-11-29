@@ -13,7 +13,7 @@ const DashboardSummaryCards = memo(function DashboardSummaryCards({
   const wallet = carbon.balanceAnalytics?.wallet;
 
   return (
-    <StatGrid className="lg:grid-cols-3">
+    <StatGrid>
       <StatBlock
         label="Energy generated"
         value={show(`${((energy.totalGenerated || 0) / 1000).toFixed(2)} MWh`)}

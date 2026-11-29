@@ -10,7 +10,7 @@ import {
   Tooltip,
   Legend,
 } from 'recharts';
-import { CHART, axisProps, gridProps } from '../kit/chart';
+import { CHART, axisProps, gridProps, legendProps } from '../kit/chart';
 import { Empty } from '../kit/States';
 
 const formatDay = (dateStr) => {
@@ -57,7 +57,7 @@ const CarbonBalanceChart = ({ walletHistory = [], platformVolume = [], mode = 'w
             <YAxis yAxisId="left" {...axisProps} width={56} unit=" CC" />
             <YAxis yAxisId="right" orientation="right" {...axisProps} width={32} allowDecimals={false} />
             <Tooltip {...tooltipStyle} formatter={(value, name) => [name === 'Trade count' ? value : `${Number(value).toFixed(2)} CC`, name]} />
-            <Legend wrapperStyle={{ fontSize: 12 }} />
+            <Legend {...legendProps} />
             <Bar yAxisId="left" dataKey="volume" name="CC volume" fill={CHART.primary} isAnimationActive={false} />
             <Line yAxisId="right" type="monotone" dataKey="tradeCount" name="Trade count" stroke={CHART.neutral} strokeWidth={1.5} strokeDasharray="5 3" dot={false} isAnimationActive={false} />
           </ComposedChart>
@@ -74,7 +74,7 @@ const CarbonBalanceChart = ({ walletHistory = [], platformVolume = [], mode = 'w
           <XAxis dataKey="label" {...axisProps} minTickGap={16} />
           <YAxis {...axisProps} width={56} unit=" CC" />
           <Tooltip {...tooltipStyle} formatter={(value, name) => [`${Number(value).toFixed(2)} CC`, name]} />
-          <Legend wrapperStyle={{ fontSize: 12 }} />
+          <Legend {...legendProps} />
           <Bar dataKey="received" name="Received" fill={CHART.primary} isAnimationActive={false} />
           <Bar dataKey="spent" name="Spent" fill={CHART.faint} isAnimationActive={false} />
           <Line type="monotone" dataKey="cumulativeNet" name="Cumulative net" stroke={CHART.neutral} strokeWidth={1.5} strokeDasharray="5 3" dot={false} isAnimationActive={false} />

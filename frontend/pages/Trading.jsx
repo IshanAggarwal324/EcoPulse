@@ -645,7 +645,7 @@ const Trading = () => {
         </div>
       )}
 
-      <StatGrid className="grid-cols-1 sm:grid-cols-3">
+      <StatGrid>
         <StatBlock
           label="Active orders"
           value={(orderSummary?.totalActive ?? orders.length).toLocaleString()}
@@ -661,8 +661,8 @@ const Trading = () => {
         />
       </StatGrid>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[18rem_minmax(0,1fr)] gap-4 items-start">
-        <section className="panel panel-pad min-w-0">
+      <div className="grid grid-cols-1 2xl:grid-cols-[18rem_minmax(0,1fr)] gap-4 items-start">
+        <section className="panel panel-pad min-w-0 w-full max-w-xl 2xl:max-w-none">
           <h2 className="panel-title">Create order</h2>
           <p className="panel-desc mb-4">Post energy for sale. Buyers pay in CC when they fill your order.</p>
           <form onSubmit={reviewListing} className="space-y-3">

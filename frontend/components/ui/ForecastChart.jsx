@@ -10,7 +10,7 @@ import {
   Line,
   Legend,
 } from 'recharts';
-import { CHART, axisProps, gridProps } from '../kit/chart';
+import { CHART, axisProps, gridProps, legendProps } from '../kit/chart';
 import { Empty } from '../kit/States';
 
 const buildChartData = (predictions) =>
@@ -80,7 +80,7 @@ const ForecastChart = ({ predictions, compact = false }) => {
             }}
             labelStyle={{ color: 'var(--muted)' }}
           />
-          {!compact && <Legend iconType="plainline" wrapperStyle={{ fontSize: 12 }} />}
+          {!compact && <Legend iconType="plainline" {...legendProps} />}
 
           <Area yAxisId="power" type="monotone" dataKey="generationBand" stroke="none" fill={CHART.primary} fillOpacity={0.14} legendType="none" tooltipType="none" activeDot={false} isAnimationActive={false} />
           <Area yAxisId="power" type="monotone" dataKey="consumptionBand" stroke="none" fill={CHART.neutral} fillOpacity={0.14} legendType="none" tooltipType="none" activeDot={false} isAnimationActive={false} />

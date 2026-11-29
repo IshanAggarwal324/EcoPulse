@@ -343,8 +343,8 @@ const CarbonTransactions = () => {
         <StatBlock label="Net flow" value={`${(displaySummary.netFlow || 0).toFixed(2)} CC`} note={`${displaySummary.showing ?? 0} transactions`} />
       </StatGrid>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[18rem_minmax(0,1fr)] gap-4 items-start">
-        <section className="panel panel-pad space-y-4 min-w-0">
+      <div className="grid grid-cols-1 2xl:grid-cols-[18rem_minmax(0,1fr)] gap-4 items-start">
+        <section className="panel panel-pad space-y-4 min-w-0 w-full max-w-xl 2xl:max-w-none">
           <div>
             <h2 className="panel-title">Send credits</h2>
             <p className="panel-desc">Transfer CC directly to another wallet address.</p>

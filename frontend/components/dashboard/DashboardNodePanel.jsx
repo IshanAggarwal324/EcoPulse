@@ -52,8 +52,10 @@ const NodeRow = memo(function NodeRow({ node, forecast, horizon, expanded, onTog
           <span className="block text-sm font-medium text-fg truncate">{node.name}</span>
           <span className="block text-xs text-muted">{node.type}</span>
         </span>
-        <Sparkline values={summary.generationSeries} />
-        <span className={`badge ${node.status === 'Active' ? 'badge-success' : node.status === 'failed' ? 'badge-danger' : 'badge-warning'}`}>
+        <span className="hidden 2xl:block">
+          <Sparkline values={summary.generationSeries} />
+        </span>
+        <span className={`badge capitalize ${node.status === 'Active' ? 'badge-success' : node.status === 'failed' ? 'badge-danger' : 'badge-warning'}`}>
           {node.status}
         </span>
         <ChevronDown size={16} className={`shrink-0 text-muted transition-transform ${expanded ? 'rotate-180' : ''}`} />

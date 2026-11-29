@@ -1,7 +1,7 @@
 import React, { memo, useMemo } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Empty } from '../kit/States';
-import { CHART, axisProps, gridProps, ChartTooltip } from '../kit/chart';
+import { CHART, axisProps, gridProps, ChartTooltip, legendProps } from '../kit/chart';
 
 function buildChartData(data) {
   return [...data].reverse().map((d) => {
@@ -36,7 +36,7 @@ const EnergyChart = memo(function EnergyChart({ data }) {
           <XAxis dataKey="name" {...axisProps} interval="preserveStartEnd" minTickGap={24} />
           <YAxis {...axisProps} width={48} unit=" kW" />
           <Tooltip content={<ChartTooltip unit="kW" />} isAnimationActive={false} />
-          <Legend iconType="plainline" wrapperStyle={{ fontSize: 12 }} />
+          <Legend iconType="plainline" {...legendProps} />
           <Line type="monotone" dataKey="generated" name="Generated" stroke={CHART.primary} strokeWidth={1.5} dot={false} isAnimationActive={false} />
           <Line type="monotone" dataKey="consumed" name="Consumed" stroke={CHART.neutral} strokeWidth={1.5} strokeDasharray="5 3" dot={false} isAnimationActive={false} />
         </LineChart>
