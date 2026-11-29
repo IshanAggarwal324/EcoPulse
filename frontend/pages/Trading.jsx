@@ -135,7 +135,7 @@ const Trading = () => {
       next.add(body.tradeTxHash);
       return next;
     });
-    toast.success('Rating submitted. Thank you!');
+    toast.success('Rating submitted');
     return res;
   };
 
@@ -407,7 +407,7 @@ const Trading = () => {
     if (data.eventType === 'listed') {
       toast.info(`New marketplace order listed: #${data.listingId}`);
     } else if (data.eventType === 'purchased') {
-      toast.success(`Order #${data.listingId} filled on-chain!`);
+      toast.success(`Order #${data.listingId} filled on-chain`);
     } else if (data.eventType === 'cancelled') {
       toast.info(`Order #${data.listingId} cancelled`);
     }
@@ -482,7 +482,7 @@ const Trading = () => {
 
     try {
       const receipt = await listEnergy(amount, price);
-      toast.success('Marketplace order created!');
+      toast.success('Marketplace order created');
       setAmount('');
       setPrice('');
       await afterChainTx(receipt);
@@ -506,7 +506,7 @@ const Trading = () => {
       }
 
       const receipt = await purchaseEnergy(id);
-      toast.success('Order purchased successfully!');
+      toast.success('Order purchased');
       await afterChainTx(receipt);
       setSettlementTarget({ txHash: receipt?.hash, listingId: id });
     } catch (err) {
@@ -740,7 +740,7 @@ const Trading = () => {
                 onClick={() =>
                   mintDevTokens(100)
                     .then(() => {
-                      toast.success('Minted 100 CC!');
+                      toast.success('Minted 100 CC');
                       refreshBalance();
                     })
                     .catch((e) => toast.error(e.message))

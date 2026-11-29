@@ -132,7 +132,7 @@ const Register = () => {
         toast.info(result.message || 'Registration complete. Please sign in.');
         navigate('/login', { replace: true });
       } else {
-        toast.success('Account created successfully!');
+        toast.success('Account created');
         navigate('/', { replace: true });
       }
     } else {

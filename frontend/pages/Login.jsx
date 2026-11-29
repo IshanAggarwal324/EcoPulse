@@ -34,7 +34,7 @@ const Login = () => {
     const result = await login(email.trim(), password);
 
     if (result.success) {
-      toast.success('Welcome back!');
+      toast.success('Signed in');
       navigate(from, { replace: true });
     } else {
       setFormError(result.message);
