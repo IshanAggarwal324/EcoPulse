@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react';
-import { Activity, MapPin, AlertCircle } from 'lucide-react';
 import { nodesApi, ApiError } from '../../utils/api';
 import { useSocketEvent, useSocketReconnect } from '../../context/SocketContext';
 import { SOCKET_EVENTS } from '../../constants/socketEvents';
 import SocketStatusBadge from '../ui/SocketStatusBadge';
+import { Empty, ErrorState, Skeleton } from '../kit/States';
 
 // Leaflet is heavy and only needed when mappable nodes exist — load on demand.
 const LeafletGridMap = lazy(() => import('./LeafletGridMap'));
@@ -72,63 +72,50 @@ const LiveGridMap = () => {
 
   const center = useMemo(() => computeCenter(nodes), [nodes]);
 
-  const mapFallback = (text) => (
-    <div className="w-full h-[300px] sm:h-[360px] flex items-center justify-center text-slate-500">
-      <p className="text-sm animate-shimmer px-8 py-3 rounded-lg">{text}</p>
+  const mapSkeleton = (
+    <div role="status" aria-label="Loading map">
+      <Skeleton className="w-full h-80" />
     </div>
   );
 
   return (
-    <div className="lg:col-span-2 glass-card rounded-2xl p-5 sm:p-6 glow-emerald card-hover-glow flex flex-col min-h-0">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-5 sm:mb-6">
-        <h3 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2.5">
-          <div className="p-1.5 bg-emerald-500/10 rounded-lg">
-            <Activity className="text-emerald-400 shrink-0" size={18} />
-          </div>
-          Live Grid Map
-        </h3>
-        <SocketStatusBadge className="self-start" />
+    <section className="panel flex flex-col min-w-0">
+      <div className="flex flex-wrap justify-between items-center gap-3 px-4 py-3 border-b border-line">
+        <h2 className="panel-title">Live map</h2>
+        <SocketStatusBadge />
       </div>
 
-      <div className="flex-1 w-full">
+      <div className="p-4">
         {loading ? (
-          mapFallback('Loading map...')
+          mapSkeleton
         ) : error ? (
-          <div className="w-full h-[300px] sm:h-[360px] flex flex-col items-center justify-center gap-2 text-rose-300">
-            <AlertCircle size={20} />
-            <p className="text-sm">{error}</p>
-          </div>
+          <ErrorState title="Could not load the grid map" message={error} onRetry={load} />
         ) : nodes.length === 0 ? (
-          <div className="w-full h-[300px] sm:h-[360px] flex flex-col items-center justify-center gap-2 text-slate-500">
-            <MapPin size={20} />
-            <p className="text-sm">No nodes with coordinates yet.</p>
-            <p className="text-xs text-slate-600">Set node coordinates in admin to see them on the map.</p>
-          </div>
+          <Empty title="No nodes with coordinates yet" description="Set node coordinates in the admin console to see them on the map." />
         ) : (
-          <Suspense fallback={mapFallback('Loading map...')}>
+          <Suspense fallback={mapSkeleton}>
             <LeafletGridMap nodes={nodes} center={center} zoom={4} />
           </Suspense>
         )}
       </div>
 
       {!loading && !error && nodes.length > 0 && (
-        <div className="pt-4 mt-4 border-t border-slate-700/30 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-slate-400">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Producer
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500" /> Consumer
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Prosumer
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-slate-500" /> Inactive/Failed
-          </span>
-          <span className="ml-auto">{nodes.length} mapped</span>
-        </div>
+        <ul className="px-4 pb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+          {[
+            ['bg-chart-1', 'Producer'],
+            ['bg-chart-5', 'Consumer'],
+            ['bg-chart-4', 'Prosumer'],
+            ['bg-warning', 'Maintenance'],
+            ['bg-chart-3', 'Inactive or failed'],
+          ].map(([dot, label]) => (
+            <li key={label} className="inline-flex items-center gap-1">
+              <span className={`size-2 rounded-full ${dot}`} aria-hidden="true" /> {label}
+            </li>
+          ))}
+          <li className="ml-auto">{nodes.length} mapped</li>
+        </ul>
       )}
-    </div>
+    </section>
   );
 };
 

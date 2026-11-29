@@ -15,17 +15,17 @@ const TILE_ATTR =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 const TYPE_COLOR = {
-  producer: '#f59e0b',
-  consumer: '#f43f5e',
-  prosumer: '#10b981',
+  producer: 'var(--chart-1)',
+  consumer: 'var(--chart-5)',
+  prosumer: 'var(--chart-4)',
 };
 const STATUS_COLOR = {
-  failed: '#64748b',
-  inactive: '#64748b',
-  maintenance: '#eab308',
+  failed: 'var(--chart-3)',
+  inactive: 'var(--chart-3)',
+  maintenance: 'var(--warning)',
 };
 
-const colorFor = (node) => STATUS_COLOR[node.status] || TYPE_COLOR[node.nodeType] || '#10b981';
+const colorFor = (node) => STATUS_COLOR[node.status] || TYPE_COLOR[node.nodeType] || 'var(--chart-1)';
 
 const fmt = (v, unit = 'kW') =>
   `${Number.isFinite(Number(v)) ? Number(v).toFixed(1) : '0.0'} ${unit}`;
@@ -44,7 +44,7 @@ function LeafletGridMap({ nodes, center, zoom = 4 }) {
   );
 
   return (
-    <div className="relative w-full h-[300px] sm:h-[360px] rounded-xl overflow-hidden border border-slate-700/30">
+    <div className="relative z-0 w-full h-80 rounded-sm overflow-hidden border border-line">
       <MapContainer
         center={center}
         zoom={zoom}
@@ -67,20 +67,20 @@ function LeafletGridMap({ nodes, center, zoom = 4 }) {
           >
             <Tooltip direction="top">{n.name}</Tooltip>
             <Popup>
-              <div className="space-y-0.5">
+              <div className="space-y-1 tabular-nums">
                 <p className="font-semibold text-sm">{n.name}</p>
                 <p className="text-xs">
                   Type: {n.nodeType} · {n.sourceType}
                 </p>
                 <p className="text-xs">Status: {n.status}</p>
-                <p className="text-xs text-emerald-600">
+                <p className="text-xs">
                   Gen: {fmt(n.lastReading?.energyGenerated, n.lastReading?.unit)}
                 </p>
-                <p className="text-xs text-rose-600">
+                <p className="text-xs">
                   Use: {fmt(n.lastReading?.energyConsumed, n.lastReading?.unit)}
                 </p>
                 {n.lastReading?.timestamp && (
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-xs">
                     {new Date(n.lastReading.timestamp).toLocaleString()}
                   </p>
                 )}
