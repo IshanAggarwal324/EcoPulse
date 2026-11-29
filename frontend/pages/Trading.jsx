@@ -13,9 +13,11 @@ import { marketplaceApi, tradesApi, analyticsApi, nodesApi, pricingApi, escrowAp
 import { useSocketEvent, useSocketReconnect } from '../context/SocketContext';
 import { SOCKET_EVENTS } from '../constants/socketEvents';
 import SectionTitle from '../components/ui/SectionTitle';
-import SummaryCard from '../components/ui/SummaryCard';
+import { StatBlock, StatGrid } from '../components/kit/StatBlock';
+import { Empty, SkeletonRows } from '../components/kit/States';
+import ConfirmDialog from '../components/admin/ConfirmDialog';
+import Address from '../components/kit/Address';
 import MarketplaceOrderCard from '../components/ui/MarketplaceOrderCard';
-import EmptyState from '../components/ui/EmptyState';
 import RatingModal from '../components/ui/RatingModal';
 import SettlementStatusTimeline from '../components/settlement/SettlementStatusTimeline';
 import EnergyFlowSankey from '../components/trading/EnergyFlowSankey';
@@ -31,7 +33,7 @@ import {
 } from '../utils/transactionUtils';
 import { useToast } from '../context/ToastContext';
 import { useWallet } from '../context/WalletContext';
-import { Loader2, Store, ListOrdered, Zap, Sparkles, Star } from 'lucide-react';
+import { Loader2, Star } from 'lucide-react';
 
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest first' },
@@ -45,11 +47,6 @@ const SORT_OPTIONS = [
 // can't spam the UI.
 const NOTIFICATION_THROTTLE_MS = 2000;
 
-const formatAddress = (address) => {
-  if (!address) return '—';
-  return `${address.slice(0, 6)}...${address.slice(-4)}`;
-};
-
 const formatDate = (value) => {
   if (!value) return '—';
   return new Date(value).toLocaleString();
@@ -59,28 +56,23 @@ const DepthSide = ({ title, levels, barClass, textClass, valueKey }) => {
   const safe = Array.isArray(levels) ? levels : [];
   const maxEnergy = safe.reduce((m, l) => Math.max(m, Number(l.energyKw) || 0), 0) || 1;
   return (
-    <div>
-      <div className="flex justify-between text-slate-500 mb-1">
-        <span>{title}</span>
-        <span>price (CC/kWh) · energy (kWh)</span>
+    <div className="tabular-nums">
+      <div className="flex flex-wrap justify-between gap-x-2 text-muted mb-1">
+        <span className="font-medium">{title}</span>
+        <span>price (CC/kWh), energy (kWh)</span>
       </div>
       <div className="space-y-1">
         {safe.length === 0 ? (
-          <p className="text-slate-600">No levels</p>
+          <p className="text-muted">No levels</p>
         ) : (
           safe.map((lvl, i) => {
             const widthPct = Math.max(4, Math.round(((Number(lvl.energyKw) || 0) / maxEnergy) * 100));
             return (
-              <div key={`${valueKey}-${i}`} className="relative rounded">
-                <div
-                  className={`absolute inset-y-0 right-0 ${barClass} rounded`}
-                  style={{ width: `${widthPct}%` }}
-                />
-                <div className="relative flex justify-between px-2 py-0.5">
-                  <span className={`font-medium ${textClass}`}>
-                    {Number(lvl[valueKey]).toFixed(4)}
-                  </span>
-                  <span className="text-slate-300">{(Number(lvl.energyKw) || 0).toFixed(2)}</span>
+              <div key={`${valueKey}-${i}`} className="relative">
+                <div className={`absolute inset-y-0 right-0 ${barClass} rounded-sm`} style={{ width: `${widthPct}%` }} />
+                <div className="relative flex justify-between px-2 py-1">
+                  <span className={`font-medium ${textClass}`}>{Number(lvl[valueKey]).toFixed(4)}</span>
+                  <span className="text-secondary">{(Number(lvl.energyKw) || 0).toFixed(2)}</span>
                 </div>
               </div>
             );
@@ -111,6 +103,8 @@ const Trading = () => {
 
   const [amount, setAmount] = useState('');
   const [price, setPrice] = useState('');
+  // Order awaiting the user's confirmation: { kind: 'list' | 'buy' | 'escrow', order }.
+  const [pending, setPending] = useState(null);
 
   // Sub-module 2.2 — forecast-derived listing suggestion.
   const [nodes, setNodes] = useState([]);
@@ -141,7 +135,7 @@ const Trading = () => {
       next.add(body.tradeTxHash);
       return next;
     });
-    toast.success('Rating submitted. Thank you!');
+    toast.success('Rating submitted');
     return res;
   };
 
@@ -413,7 +407,7 @@ const Trading = () => {
     if (data.eventType === 'listed') {
       toast.info(`New marketplace order listed: #${data.listingId}`);
     } else if (data.eventType === 'purchased') {
-      toast.success(`Order #${data.listingId} filled on-chain!`);
+      toast.success(`Order #${data.listingId} filled on-chain`);
     } else if (data.eventType === 'cancelled') {
       toast.info(`Order #${data.listingId} cancelled`);
     }
@@ -488,7 +482,7 @@ const Trading = () => {
 
     try {
       const receipt = await listEnergy(amount, price);
-      toast.success('Marketplace order created!');
+      toast.success('Marketplace order created');
       setAmount('');
       setPrice('');
       await afterChainTx(receipt);
@@ -512,7 +506,7 @@ const Trading = () => {
       }
 
       const receipt = await purchaseEnergy(id);
-      toast.success('Order purchased successfully!');
+      toast.success('Order purchased');
       await afterChainTx(receipt);
       setSettlementTarget({ txHash: receipt?.hash, listingId: id });
     } catch (err) {
@@ -588,93 +582,94 @@ const Trading = () => {
     toast.info('Suggested amount and price applied from forecast');
   };
 
-  const summaryCards = [
-    {
-      label: 'Active orders',
-      value: (orderSummary?.totalActive ?? orders.length).toLocaleString(),
-      icon: <ListOrdered size={24} className="text-emerald-400" />,
-      trend: view === 'mine' ? 'Your listings' : 'Marketplace',
-      positive: true,
-    },
-    {
-      label: 'Energy listed',
-      value: `${(orderSummary?.totalEnergy ?? 0).toLocaleString()} units`,
-      icon: <Zap size={24} className="text-yellow-400" />,
-      trend: 'Available now',
-      positive: true,
-    },
-    {
-      label: 'Order volume',
-      value: `${(orderSummary?.totalVolumeCc ?? 0).toFixed(2)} CC`,
-      icon: <Store size={24} className="text-blue-400" />,
-      trend: `Avg ${(orderSummary?.avgUnitPrice ?? 0).toFixed(4)} CC/unit`,
-      positive: true,
-    },
-  ];
+  // Nothing is sent until the user confirms quantity, price and total. The
+  // handlers below receive exactly the arguments they did before.
+  const reviewListing = (e) => {
+    e.preventDefault();
+    if (!amount || !price) return;
+    setPending({ kind: 'list' });
+  };
+
+  const confirmPending = (e) => {
+    const request = pending;
+    setPending(null);
+    if (request.kind === 'list') handleListEnergy(e);
+    else if (request.kind === 'buy') handlePurchase(request.order.listingId, request.order.price);
+    else handlePurchaseViaEscrow(request.order);
+  };
+
+  const review = pending && (pending.kind === 'list'
+    ? { quantity: amount, unitPrice: unitPricePreview, total: price }
+    : {
+        quantity: pending.order.energyAmount,
+        unitPrice: pending.order.unitPrice > 0 ? pending.order.unitPrice.toFixed(4) : null,
+        total: pending.order.price,
+      });
+
+  const REVIEW_COPY = {
+    list: { title: 'Confirm listing', confirm: 'List on marketplace', note: 'MetaMask will ask you to sign the listing next.' },
+    buy: { title: `Buy order #${pending?.order?.listingId}`, confirm: 'Buy order', note: 'MetaMask will ask you to approve and sign the purchase next.' },
+    escrow: { title: `Buy order #${pending?.order?.listingId} via escrow`, confirm: 'Lock funds in escrow', note: 'Funds stay in escrow until you release them after delivery, or dispute.' },
+  };
 
   return (
-    <div className="page-section">
-      <SectionTitle
-        title="Energy Marketplace"
-        subtitle="List energy orders and trade peer-to-peer using carbon credits."
-      />
+    <div className="space-y-4 pb-8">
+      <SectionTitle title="Trading" subtitle="List energy orders and trade peer-to-peer using carbon credits." />
 
       <LiveTradeTicker />
 
       {!account && (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 content-card rounded-xl">
-          <p className="text-slate-400 text-sm">
+        <div className="notice bg-info-soft border-info-line text-info-text">
+          <p className="flex-1">
             {hadPreviousSession
-              ? 'Reconnect MetaMask to list orders or buy energy.'
-              : 'Connect MetaMask to participate in the marketplace.'}
+              ? 'Reconnect your wallet to list orders or buy energy.'
+              : 'Connect your wallet to list orders or buy energy.'}
           </p>
           <button
             type="button"
             onClick={() => (hadPreviousSession ? reconnect() : connect()).catch(() => {})}
             disabled={connecting}
-            className="touch-target shrink-0 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 disabled:opacity-50 text-white font-medium px-4 py-2 rounded-xl transition-all duration-200 shadow-lg shadow-emerald-500/15"
+            className="btn btn-secondary btn-sm"
           >
-            {connecting ? 'Connecting...' : 'Connect Wallet'}
+            {connecting ? 'Connecting...' : 'Connect wallet'}
           </button>
         </div>
       )}
 
       {account && !isCorrectNetwork && (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl">
-          <p className="text-amber-300 text-sm">
-            Your wallet is on the wrong network. Switch before listing or buying.
-          </p>
-          <button
-            type="button"
-            onClick={() => ensureNetwork().catch((e) => toast.error(e.message))}
-            className="touch-target shrink-0 bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 font-medium px-4 py-2 rounded-xl transition-colors"
-          >
-            Switch Network
+        <div className="notice bg-warning-soft border-warning-line text-warning-text">
+          <p className="flex-1">Your wallet is on the wrong network. Switch before listing or buying.</p>
+          <button type="button" onClick={() => ensureNetwork().catch((e) => toast.error(e.message))} className="btn btn-secondary btn-sm">
+            Switch network
           </button>
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {summaryCards.map((card) => (
-          <SummaryCard key={card.label} {...card} />
-        ))}
-      </div>
+      <StatGrid>
+        <StatBlock
+          label="Active orders"
+          value={(orderSummary?.totalActive ?? orders.length).toLocaleString()}
+          note={view === 'mine' ? 'Your listings' : 'Marketplace'}
+          loading={listingsLoading}
+        />
+        <StatBlock label="Energy listed" value={`${(orderSummary?.totalEnergy ?? 0).toLocaleString()} units`} loading={listingsLoading} />
+        <StatBlock
+          label="Order volume"
+          value={`${(orderSummary?.totalVolumeCc ?? 0).toFixed(2)} CC`}
+          note={`Average ${(orderSummary?.avgUnitPrice ?? 0).toFixed(4)} CC/unit`}
+          loading={listingsLoading}
+        />
+      </StatGrid>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
-        <div className="lg:col-span-1 content-card h-fit">
-          <h3 className="text-xl font-bold text-white mb-1">Create order</h3>
-          <p className="text-sm text-slate-500 mb-5">
-            Post energy for sale. Buyers pay in CC when they fill your order.
-          </p>
-          <form onSubmit={handleListEnergy} className="space-y-4">
+      <div className="grid grid-cols-1 2xl:grid-cols-[18rem_minmax(0,1fr)] gap-4 items-start">
+        <section className="panel panel-pad min-w-0 w-full max-w-xl 2xl:max-w-none">
+          <h2 className="panel-title">Create order</h2>
+          <p className="panel-desc mb-4">Post energy for sale. Buyers pay in CC when they fill your order.</p>
+          <form onSubmit={reviewListing} className="space-y-3">
             {nodes.length > 0 && (
               <div>
-                <label className="block text-slate-400 text-sm mb-1">Source node (for suggestion)</label>
-                <select
-                  value={listNodeId}
-                  onChange={(e) => setListNodeId(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white focus:outline-none focus:border-emerald-500"
-                >
+                <label htmlFor="list-node" className="field-label">Source node (for suggestion)</label>
+                <select id="list-node" value={listNodeId} onChange={(e) => setListNodeId(e.target.value)} className="input">
                   {nodes.map((node) => (
                     <option key={node._id} value={node._id}>
                       {node.name} ({node.nodeType})
@@ -685,256 +680,173 @@ const Trading = () => {
             )}
 
             {listNodeId && (
-              <div className="rounded-lg border border-slate-700/60 bg-slate-900/40 p-3">
+              <div className="rounded-sm bg-sunken p-3">
                 {recommendationLoading ? (
-                  <p className="text-xs text-slate-500 flex items-center gap-2">
+                  <p className="text-xs text-muted flex items-center gap-2">
                     <Loader2 size={14} className="animate-spin" /> Calculating forecast suggestion...
                   </p>
                 ) : recommendation ? (
                   <>
                     <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2 text-emerald-300">
-                        <Sparkles size={16} />
-                        <span className="text-sm font-semibold">Forecast suggestion</span>
-                      </div>
+                      <span className="text-sm font-semibold text-fg">Forecast suggestion</span>
                       {recommendation.eligible && !recommendationExpired && (
-                        <button
-                          type="button"
-                          onClick={applySuggestion}
-                          className="touch-target text-xs font-medium px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition-colors"
-                        >
+                        <button type="button" onClick={applySuggestion} className="btn btn-secondary btn-sm">
                           Use suggestion
                         </button>
                       )}
                     </div>
-                    <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-slate-400">
-                      <span>Surplus: <span className="text-slate-200 font-mono">{recommendation.surplus.totalSurplusKwh} kWh</span></span>
-                      <span>Unit: <span className="text-slate-200 font-mono">{recommendation.unitPriceCc} CC/kWh</span></span>
-                      <span>Total: <span className="text-slate-200 font-mono">{recommendation.totalPriceCc} CC</span></span>
-                      <span>Valid until: <span className="text-slate-200 font-mono">{recommendationExpired ? 'expired' : new Date(recommendation.expiresAt).toLocaleTimeString()}</span></span>
-                    </div>
+                    <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 text-xs tabular-nums">
+                      <dt className="text-muted">Surplus</dt><dd className="text-fg">{recommendation.surplus.totalSurplusKwh} kWh</dd>
+                      <dt className="text-muted">Unit price</dt><dd className="text-fg">{recommendation.unitPriceCc} CC/kWh</dd>
+                      <dt className="text-muted">Total</dt><dd className="text-fg">{recommendation.totalPriceCc} CC</dd>
+                      <dt className="text-muted">Valid until</dt><dd className="text-fg">{recommendationExpired ? 'expired' : new Date(recommendation.expiresAt).toLocaleTimeString()}</dd>
+                    </dl>
                     {!recommendation.eligible && (
-                      <p className="mt-2 text-xs text-amber-300">
-                        {recommendation.reasons.join('; ')}
-                      </p>
+                      <p className="mt-2 text-xs text-warning-text">{recommendation.reasons.join('; ')}</p>
                     )}
-                    <p className="mt-2 text-[11px] text-slate-600">{recommendation.disclaimer}</p>
+                    <p className="mt-2 text-xs text-muted">{recommendation.disclaimer}</p>
                   </>
                 ) : (
-                  <p className="text-xs text-slate-500">No suggestion available for this node.</p>
+                  <p className="text-xs text-muted">No suggestion available for this node.</p>
                 )}
               </div>
             )}
 
             <div>
-              <label className="block text-slate-400 text-sm mb-1">Energy amount (units)</label>
-              <input
-                type="number"
-                min="1"
-                step="1"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white focus:outline-none focus:border-emerald-500"
-                placeholder="e.g. 100"
-                required
-              />
+              <label htmlFor="list-amount" className="field-label">Energy amount</label>
+              <div className="flex items-center gap-2">
+                <input id="list-amount" type="number" min="1" step="1" value={amount} onChange={(e) => setAmount(e.target.value)} className="input" placeholder="e.g. 100" required />
+                <span className="text-13 text-muted shrink-0">units</span>
+              </div>
             </div>
             <div>
-              <label className="block text-slate-400 text-sm mb-1">Total price (CC)</label>
-              <input
-                type="number"
-                min="0.0001"
-                step="any"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white focus:outline-none focus:border-emerald-500"
-                placeholder="e.g. 10"
-                required
-              />
-              {unitPricePreview && (
-                <p className="text-xs text-slate-500 mt-1">
-                  Unit price: {unitPricePreview} CC per energy unit
-                </p>
-              )}
+              <label htmlFor="list-price" className="field-label">Total price</label>
+              <div className="flex items-center gap-2">
+                <input id="list-price" type="number" min="0.0001" step="any" value={price} onChange={(e) => setPrice(e.target.value)} className="input" placeholder="e.g. 10" required />
+                <span className="text-13 text-muted shrink-0">CC</span>
+              </div>
+              {unitPricePreview && <p className="field-hint">Unit price: {unitPricePreview} CC per energy unit</p>}
             </div>
-            <button
-              type="submit"
-              disabled={loading || !account || !isCorrectNetwork}
-              className="touch-target w-full bg-emerald-500 hover:bg-emerald-600 disabled:bg-slate-600 disabled:cursor-not-allowed text-white font-medium py-3 rounded-lg transition-colors"
-            >
-              {loading ? 'Processing...' : 'List on marketplace'}
+            <button type="submit" disabled={loading || !account || !isCorrectNetwork} className="btn btn-primary w-full">
+              {loading ? 'Processing...' : 'Review listing'}
             </button>
           </form>
 
           {DEV_MINT_ENABLED && (
-            <div className="mt-8 pt-4 border-t border-slate-700/50">
-              <p className="text-xs text-slate-500 mb-2">Dev tools (Hardhat local only)</p>
+            <div className="mt-6 pt-4 border-t border-line">
+              <p className="text-xs text-muted mb-2">Dev tools (Hardhat local only)</p>
               <button
                 type="button"
                 onClick={() =>
                   mintDevTokens(100)
                     .then(() => {
-                      toast.success('Minted 100 CC!');
+                      toast.success('Minted 100 CC');
                       refreshBalance();
                     })
                     .catch((e) => toast.error(e.message))
                 }
                 disabled={!account || !isCorrectNetwork}
-                className="w-full bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-slate-300 text-sm py-2 rounded-lg"
+                className="btn btn-secondary btn-sm w-full"
               >
                 Mint 100 CC to self
               </button>
             </div>
           )}
-        </div>
+        </section>
 
-        <div className="lg:col-span-2 content-card min-w-0">
-          <div className="flex flex-col gap-4 mb-6">
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-              <h3 className="text-lg sm:text-xl font-bold text-white">Order book</h3>
-              <button
-                type="button"
-                onClick={() => {
-                  loadOrders();
-                  toast.info('Orders refreshed');
-                }}
-                disabled={listingsLoading}
-                className="touch-target text-emerald-400 hover:text-emerald-300 text-sm font-medium py-2 disabled:opacity-50"
-              >
-                Refresh
+        <section className="panel min-w-0">
+          <div className="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-line">
+            <h2 className="panel-title mr-auto">Order book</h2>
+            <div className="segmented" role="group" aria-label="Show">
+              <button type="button" className="segment" aria-pressed={view === 'market'} onClick={() => setView('market')}>
+                All orders
+              </button>
+              <button type="button" className="segment disabled:opacity-50" aria-pressed={view === 'mine'} onClick={() => setView('mine')} disabled={!account}>
+                My listings
               </button>
             </div>
-
-            <div className="flex flex-col sm:flex-row gap-3">
-              <div className="flex rounded-lg border border-slate-600/60 overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => setView('market')}
-                  className={`px-4 py-2 text-sm font-medium ${
-                    view === 'market'
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-900/60 text-slate-300 hover:bg-slate-700/60'
-                  }`}
-                >
-                  All orders
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setView('mine')}
-                  disabled={!account}
-                  className={`px-4 py-2 text-sm font-medium disabled:opacity-50 ${
-                    view === 'mine'
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-900/60 text-slate-300 hover:bg-slate-700/60'
-                  }`}
-                >
-                  My listings
-                </button>
-              </div>
-
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-                className="bg-slate-900/70 border border-slate-600/60 rounded-lg px-3 py-2 text-sm text-slate-200 flex-1 sm:max-w-xs"
-              >
-                {SORT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <select aria-label="Sort orders" value={sort} onChange={(e) => setSort(e.target.value)} className="input w-auto">
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => {
+                loadOrders();
+                toast.info('Orders refreshed');
+              }}
+              disabled={listingsLoading}
+              className="btn btn-ghost btn-sm"
+            >
+              Refresh
+            </button>
           </div>
 
           {depth && view === 'market' && (
-            <div className="mb-6 rounded-xl border border-slate-700/60 bg-slate-900/40 p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="text-sm font-semibold text-slate-200">Market depth</h4>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400">
-                  <span>
-                    Mid:{' '}
-                    <span className="text-slate-100 font-medium">
-                      {depth.midUnitPriceCc ? depth.midUnitPriceCc.toFixed(4) : '—'}
-                    </span>
-                  </span>
-                  <span>
-                    Spread:{' '}
-                    <span className="text-slate-100 font-medium">
-                      {depth.spreadCc != null ? depth.spreadCc.toFixed(4) : '—'}
-                    </span>
-                  </span>
-                  <span>
-                    Best ask:{' '}
-                    <span className="text-rose-300 font-medium">
-                      {depth.asks?.bestAskUnitPriceCc ? depth.asks.bestAskUnitPriceCc.toFixed(4) : '—'}
-                    </span>
-                  </span>
-                  <span>
-                    Best bid:{' '}
-                    <span className="text-emerald-300 font-medium">
-                      {depth.bids?.bestBidUnitPriceCc ? depth.bids.bestBidUnitPriceCc.toFixed(4) : '—'}
-                    </span>
-                  </span>
-                </div>
+            <div className="px-4 py-3 border-b border-line">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <h3 className="text-sm font-semibold text-fg">Market depth</h3>
+                <dl className="flex flex-wrap gap-x-4 text-xs tabular-nums">
+                  {[
+                    ['Mid', depth.midUnitPriceCc ? depth.midUnitPriceCc.toFixed(4) : '—'],
+                    ['Spread', depth.spreadCc != null ? depth.spreadCc.toFixed(4) : '—'],
+                    ['Best ask', depth.asks?.bestAskUnitPriceCc ? depth.asks.bestAskUnitPriceCc.toFixed(4) : '—'],
+                    ['Best bid', depth.bids?.bestBidUnitPriceCc ? depth.bids.bestBidUnitPriceCc.toFixed(4) : '—'],
+                  ].map(([label, value]) => (
+                    <div key={label} className="flex gap-1">
+                      <dt className="text-muted">{label}</dt>
+                      <dd className="text-fg font-medium">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
-
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <DepthSide
-                  title="Asks (sell)"
-                  levels={(depth.asks?.levels || []).slice().reverse().slice(0, 8)}
-                  barClass="bg-rose-500/25"
-                  textClass="text-rose-300"
-                  valueKey="unitPriceCc"
-                />
-                <DepthSide
-                  title="Bids (buy)"
-                  levels={(depth.bids?.levels || []).slice(0, 8)}
-                  barClass="bg-emerald-500/25"
-                  textClass="text-emerald-300"
-                  valueKey="unitPriceCc"
-                />
+                <DepthSide title="Asks (sell)" levels={(depth.asks?.levels || []).slice().reverse().slice(0, 8)} barClass="bg-danger-soft" textClass="text-danger-text" valueKey="unitPriceCc" />
+                <DepthSide title="Bids (buy)" levels={(depth.bids?.levels || []).slice(0, 8)} barClass="bg-success-soft" textClass="text-success-text" valueKey="unitPriceCc" />
               </div>
-              {depthLoading && (
-                <p className="text-[10px] text-slate-500 mt-2">Refreshing depth…</p>
-              )}
+              {depthLoading && <p className="text-xs text-muted mt-2">Refreshing depth...</p>}
             </div>
           )}
 
           {listingsLoading ? (
-            <div className="flex flex-col items-center justify-center py-16 text-slate-400 gap-3">
-              <div className="relative">
-                <div className="absolute inset-0 bg-emerald-500/15 rounded-full blur-lg animate-pulse" />
-                <Loader2 className="relative h-8 w-8 animate-spin text-emerald-500" />
-              </div>
-              <p className="text-sm">Loading marketplace orders...</p>
-            </div>
+            <SkeletonRows label="Loading marketplace orders" />
           ) : orders.length === 0 ? (
-            <EmptyState
-              illustration="trading"
+            <Empty
               title={view === 'mine' ? 'No active listings' : 'No open orders'}
-              description={
-                view === 'mine'
-                  ? 'Create an order to list energy for sale.'
-                  : 'Be the first to list energy on the marketplace.'
-              }
+              description={view === 'mine' ? 'Create an order to list energy for sale.' : 'Be the first to list energy on the marketplace.'}
             />
           ) : (
-            <div className="space-y-3">
-              {orders.map((order) => (
-                <MarketplaceOrderCard
-                  key={order.listingId}
-                  order={order}
-                  account={account}
-                  loading={loading}
-                  isCorrectNetwork={isCorrectNetwork}
-                  onPurchase={handlePurchase}
-                  onPurchaseEscrow={handlePurchaseViaEscrow}
-                  onCancel={handleCancel}
-                />
-              ))}
+            <div className="table-wrap max-h-[32rem] overflow-y-auto">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th scope="col">Order</th>
+                    <th scope="col">Seller</th>
+                    <th scope="col" className="num">Energy (units)</th>
+                    <th scope="col" className="num">Unit price (CC)</th>
+                    <th scope="col" className="num">Total (CC)</th>
+                    <th scope="col"><span className="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.map((order) => (
+                    <MarketplaceOrderCard
+                      key={order.listingId}
+                      order={order}
+                      account={account}
+                      loading={loading}
+                      isCorrectNetwork={isCorrectNetwork}
+                      onPurchase={() => setPending({ kind: 'buy', order })}
+                      onPurchaseEscrow={() => setPending({ kind: 'escrow', order })}
+                      onCancel={handleCancel}
+                    />
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
-        </div>
+        </section>
       </div>
 
       <div id="my-escrows">
@@ -951,107 +863,85 @@ const Trading = () => {
         />
       </div>
 
-      <div className="content-card">
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
+      <section className="panel min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-line">
           <div>
-            <h3 className="text-lg sm:text-xl font-bold text-white">Transaction history</h3>
-            <p className="text-sm text-slate-500 mt-1">
-              {account ? 'Your indexed marketplace activity' : 'All indexed transactions'}
-            </p>
+            <h2 className="panel-title">Transaction history</h2>
+            <p className="panel-desc">{account ? 'Your indexed marketplace activity' : 'All indexed transactions'}</p>
           </div>
-          <button
-            type="button"
-            onClick={() => loadHistory(account, true)}
-            disabled={historyLoading}
-            className="touch-target text-emerald-400 hover:text-emerald-300 text-sm font-medium py-2 disabled:opacity-50 transition-colors"
-          >
+          <button type="button" onClick={() => loadHistory(account, true)} disabled={historyLoading} className="btn btn-secondary btn-sm">
             {historyLoading ? 'Syncing...' : 'Sync from chain'}
           </button>
         </div>
 
-        <TransactionFilters
-          filterId={txFilter}
-          onFilterChange={setTxFilter}
-          periodDays={txPeriodDays}
-          onPeriodChange={setTxPeriodDays}
-          listingId={txListingId}
-          onListingIdChange={setTxListingId}
-          minPrice={txMinPrice}
-          onMinPriceChange={setTxMinPrice}
-          maxPrice={txMaxPrice}
-          onMaxPriceChange={setTxMaxPrice}
-          onClear={clearTxFilters}
-        />
-
-        <TransactionSummary summary={txDisplaySummary} wallet={account} compact />
+        <div className="p-4 space-y-3">
+          <TransactionFilters
+            filterId={txFilter}
+            onFilterChange={setTxFilter}
+            periodDays={txPeriodDays}
+            onPeriodChange={setTxPeriodDays}
+            listingId={txListingId}
+            onListingIdChange={setTxListingId}
+            minPrice={txMinPrice}
+            onMinPriceChange={setTxMinPrice}
+            maxPrice={txMaxPrice}
+            onMaxPriceChange={setTxMaxPrice}
+            onClear={clearTxFilters}
+          />
+          <TransactionSummary summary={txDisplaySummary} wallet={account} compact />
+        </div>
 
         {historyLoading && filteredHistory.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-slate-400 gap-3">
-            <div className="relative">
-              <div className="absolute inset-0 bg-emerald-500/15 rounded-full blur-lg animate-pulse" />
-              <Loader2 className="relative h-7 w-7 animate-spin text-emerald-500" />
-            </div>
-            <p className="text-sm">Loading transaction history...</p>
-          </div>
+          <SkeletonRows label="Loading transaction history" />
         ) : filteredHistory.length === 0 ? (
-          <EmptyState
-            illustration="transactions"
-            title="No transactions match filters"
-            description="Adjust filters or sync from chain to load more activity."
-          />
+          <Empty title="No transactions match these filters" description="Adjust the filters or sync from chain to load more activity." />
         ) : (
-          <div className="overflow-x-auto -mx-2 px-2">
-            <table className="w-full text-sm text-left min-w-[640px]">
+          <div className="table-wrap max-h-[32rem] overflow-y-auto border-t border-line">
+            <table className="table">
               <thead>
-                <tr className="text-slate-500 border-b border-slate-700/50">
-                  <th className="py-3 pr-4 font-medium text-xs uppercase tracking-wider">Type</th>
-                  <th className="py-3 pr-4 font-medium text-xs uppercase tracking-wider">Order</th>
-                  <th className="py-3 pr-4 font-medium text-xs uppercase tracking-wider">Energy</th>
-                  <th className="py-3 pr-4 font-medium text-xs uppercase tracking-wider">Price (CC)</th>
-                  <th className="py-3 pr-4 font-medium text-xs uppercase tracking-wider">Parties</th>
-                  <th className="py-3 pr-4 font-medium text-xs uppercase tracking-wider">Block</th>
-                  <th className="py-3 font-medium text-xs uppercase tracking-wider">Time</th>
-                  <th className="py-3 pl-4 font-medium text-xs uppercase tracking-wider">Rate</th>
+                <tr>
+                  <th scope="col">Type</th>
+                  <th scope="col">Order</th>
+                  <th scope="col" className="num">Energy (units)</th>
+                  <th scope="col" className="num">Price (CC)</th>
+                  <th scope="col">Parties</th>
+                  <th scope="col" className="num">Block</th>
+                  <th scope="col">Time</th>
+                  <th scope="col">Rating</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredHistory.map((trade) => (
-                  <tr
-                    key={`${trade.txHash}-${trade.logIndex}`}
-                    className="border-b border-slate-700/30 text-slate-200 hover:bg-slate-800/30 transition-colors"
-                  >
-                    <td className="py-3 pr-4">
+                  <tr key={`${trade.txHash}-${trade.logIndex}`}>
+                    <td>
                       <span
-                        className={`text-xs px-2 py-1 rounded-lg font-medium ${
+                        className={`badge ${
                           trade.eventType === 'purchased'
-                            ? 'bg-blue-500/10 text-blue-300 border border-blue-500/20'
+                            ? 'badge-success'
                             : trade.eventType === 'cancelled'
-                              ? 'bg-amber-500/10 text-amber-300 border border-amber-500/20'
-                              : 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20'
+                              ? 'badge-neutral'
+                              : 'badge-info'
                         }`}
                       >
                         {EVENT_LABELS[trade.eventType] || trade.eventType}
                       </span>
                     </td>
-                    <td className="py-3 pr-4 font-mono">#{trade.listingId}</td>
-                    <td className="py-3 pr-4">{trade.energyAmount || '—'}</td>
-                    <td className="py-3 pr-4 font-mono">{trade.price !== '0' ? trade.price : '—'}</td>
-                    <td className="py-3 pr-4 font-mono text-xs">
-                      <div>S: {formatAddress(trade.seller)}</div>
-                      {trade.buyer && <div>B: {formatAddress(trade.buyer)}</div>}
+                    <td className="font-mono">#{trade.listingId}</td>
+                    <td className="num">{trade.energyAmount || '—'}</td>
+                    <td className="num">{trade.price !== '0' ? trade.price : '—'}</td>
+                    <td className="text-xs">
+                      <div className="flex items-center gap-1">Seller <Address value={trade.seller} /></div>
+                      {trade.buyer && <div className="flex items-center gap-1">Buyer <Address value={trade.buyer} /></div>}
                     </td>
-                    <td className="py-3 pr-4 font-mono text-xs">{trade.blockNumber ?? '—'}</td>
-                    <td className="py-3 text-slate-400 text-xs">{formatDate(trade.blockTimestamp)}</td>
-                    <td className="py-3 pl-4">
+                    <td className="num">{trade.blockNumber ?? '—'}</td>
+                    <td className="whitespace-nowrap">{formatDate(trade.blockTimestamp)}</td>
+                    <td>
                       {trade.eventType === 'purchased' &&
                       trade.buyer &&
                       account &&
                       trade.buyer.toLowerCase() === account.toLowerCase() ? (
                         ratedTrades.has(trade.txHash) ? (
-                          <span className="text-xs text-emerald-400/70 inline-flex items-center gap-1">
-                            <Star size={12} className="fill-emerald-400/70" />
-                            Rated
-                          </span>
+                          <span className="badge badge-neutral"><Star size={14} /> Rated</span>
                         ) : (
                           <button
                             type="button"
@@ -1062,9 +952,8 @@ const Trading = () => {
                                 listingId: trade.listingId,
                               })
                             }
-                            className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg bg-amber-500/10 text-amber-300 border border-amber-500/20 hover:bg-amber-500/20 transition-colors"
+                            className="btn btn-secondary btn-sm"
                           >
-                            <Star size={12} />
                             Rate seller
                           </button>
                         )
@@ -1076,7 +965,27 @@ const Trading = () => {
             </table>
           </div>
         )}
-      </div>
+      </section>
+
+      <ConfirmDialog
+        open={!!pending}
+        title={pending ? REVIEW_COPY[pending.kind].title : ''}
+        description={pending ? REVIEW_COPY[pending.kind].note : ''}
+        confirmLabel={pending ? REVIEW_COPY[pending.kind].confirm : 'Confirm'}
+        onConfirm={confirmPending}
+        onCancel={() => setPending(null)}
+      >
+        {review && (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm tabular-nums">
+            <dt className="text-muted">Quantity</dt>
+            <dd className="text-fg text-right break-all">{review.quantity} energy units</dd>
+            <dt className="text-muted">Unit price</dt>
+            <dd className="text-fg text-right break-all">{review.unitPrice ? `${review.unitPrice} CC / unit` : '—'}</dd>
+            <dt className="text-muted">Total</dt>
+            <dd className="text-fg text-right font-semibold break-all">{review.total} CC</dd>
+          </dl>
+        )}
+      </ConfirmDialog>
 
       <RatingModal
         open={!!ratingTarget}

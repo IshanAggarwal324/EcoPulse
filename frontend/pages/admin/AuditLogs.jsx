@@ -12,7 +12,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import SectionTitle from '../../components/ui/SectionTitle';
-import EmptyState from '../../components/ui/EmptyState';
+import { Empty } from '../../components/kit/States';
 import PageLoader from '../../components/ui/PageLoader';
 import Pagination from '../../components/admin/Pagination';
 import RetryCard from '../../components/admin/RetryCard';
@@ -75,18 +75,18 @@ const DetailRow = ({ label, value, mono = false, copyable = false, copied, onCop
   if (!value) return null;
   return (
     <div className="min-w-0">
-      <p className="text-[11px] uppercase tracking-wide text-slate-500 mb-0.5">{label}</p>
-      <div className="flex items-center gap-1.5">
-        <p className={`text-xs text-slate-200 break-all ${mono ? 'font-mono' : ''}`}>{value}</p>
+      <p className="text-xs text-muted mb-1">{label}</p>
+      <div className="flex items-center gap-2">
+        <p className={`text-xs text-fg break-all ${mono ? 'font-mono' : ''}`}>{value}</p>
         {copyable && (
           <button
             type="button"
             onClick={() => onCopy(value)}
-            className="text-slate-500 hover:text-slate-300 transition-colors flex-shrink-0"
+            className="text-muted hover:text-secondary transition-colors flex-shrink-0"
             title={`Copy ${label.toLowerCase()}`}
             aria-label={`Copy ${label.toLowerCase()}`}
           >
-            {copied === value ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
+            {copied === value ? <Check size={14} className="text-success-text" /> : <Copy size={14} />}
           </button>
         )}
       </div>
@@ -230,18 +230,17 @@ const AuditLogs = () => {
     setPage(1);
   };
 
-  const inputClass =
-    'w-full px-3 py-2.5 bg-slate-950 border border-slate-700/60 rounded-lg text-sm text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/40';
+  const inputClass = 'input';
   const meta = data.meta || {};
 
   return (
-    <div className="page-section w-full">
+    <div className="space-y-6 pb-8 w-full">
       <SectionTitle
-        title="Audit Logs"
+        title="Audit logs"
         subtitle="Immutable operational trail"
         action={
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/60 border border-slate-700/40 text-slate-400 text-xs font-medium">
+            <span className="inline-flex items-center gap-2 px-3 py-2 rounded-sm bg-sunken border border-line text-muted text-xs font-medium">
               <ScrollText size={14} />
               {meta.total ?? 0} entries
             </span>
@@ -249,7 +248,7 @@ const AuditLogs = () => {
               type="button"
               onClick={runVerify}
               disabled={verifying}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 disabled:opacity-60 text-xs font-semibold transition-colors"
+              className="btn btn-secondary btn-sm"
             >
               {verifying ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
               Verify integrity
@@ -259,7 +258,7 @@ const AuditLogs = () => {
       />
 
       {verifyError && (
-        <div role="alert" className="flex items-center gap-2 p-3 rounded-xl mb-4 bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm">
+        <div role="alert" className="flex items-center gap-2 p-3 rounded-md mb-4 bg-danger-soft border border-danger-line text-danger-text text-sm">
           <AlertCircle size={16} className="flex-shrink-0" />
           {verifyError}
         </div>
@@ -268,17 +267,17 @@ const AuditLogs = () => {
       {verifyResult && (
         <div
           role="status"
-          className={`p-3 rounded-xl mb-4 border text-sm ${
+          className={`p-3 rounded-md mb-4 border text-sm ${
             verifyResult.brokenCount === 0
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+              ? 'bg-success-soft border-success-line text-success-text'
+              : 'bg-danger-soft border-danger-line text-danger-text'
           }`}
         >
           <div className="flex items-start gap-2">
             {verifyResult.brokenCount === 0 ? (
-              <ShieldCheck size={16} className="flex-shrink-0 mt-0.5" />
+              <ShieldCheck size={16} className="flex-shrink-0 mt-1" />
             ) : (
-              <ShieldAlert size={16} className="flex-shrink-0 mt-0.5" />
+              <ShieldAlert size={16} className="flex-shrink-0 mt-1" />
             )}
             <div className="min-w-0">
               {verifyResult.brokenCount === 0 ? (
@@ -304,7 +303,7 @@ const AuditLogs = () => {
                   )}
                 </>
               )}
-              <p className="mt-1.5 text-xs opacity-70">
+              <p className="mt-2 text-xs opacity-70">
                 Each entry is hash-linked to the one before it. Older entries expire automatically (90 days by
                 default), so only the retained history is checked.
               </p>
@@ -313,7 +312,7 @@ const AuditLogs = () => {
         </div>
       )}
 
-      <div className="content-card mb-4">
+      <div className="panel panel-pad mb-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <select
             aria-label="Filter by severity"
@@ -336,7 +335,7 @@ const AuditLogs = () => {
           </select>
 
           <div className="relative">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
             <input
               type="text"
               list="audit-action-suggestions"
@@ -344,7 +343,7 @@ const AuditLogs = () => {
               value={actionInput}
               onChange={(e) => setActionInput(e.target.value)}
               placeholder="Action, e.g. USER_BANNED"
-              className={`${inputClass} pl-9 font-mono`}
+              className={`${inputClass} pl-8 font-mono`}
             />
             <datalist id="audit-action-suggestions">
               {KNOWN_ACTIONS.map((a) => <option key={a} value={a} />)}
@@ -358,11 +357,11 @@ const AuditLogs = () => {
               value={actorInput}
               onChange={(e) => setActorInput(e.target.value)}
               placeholder="Actor user ID (24 characters)"
-              className={`${inputClass} font-mono ${actorInvalid ? 'border-rose-500/60' : ''}`}
+              className={`${inputClass} font-mono ${actorInvalid ? 'border-danger-line' : ''}`}
               aria-invalid={actorInvalid}
             />
             {actorInvalid && (
-              <p className="text-[11px] text-rose-300 mt-1">An actor ID is 24 hexadecimal characters.</p>
+              <p className="text-xs text-danger-text mt-1">An actor ID is 24 hexadecimal characters.</p>
             )}
           </div>
 
@@ -375,7 +374,7 @@ const AuditLogs = () => {
             className={`${inputClass} font-mono`}
           />
 
-          <label className="text-[11px] text-slate-500">
+          <label className="text-xs text-muted">
             From
             <input
               type="date"
@@ -387,7 +386,7 @@ const AuditLogs = () => {
             />
           </label>
 
-          <label className="text-[11px] text-slate-500">
+          <label className="text-xs text-muted">
             To
             <input
               type="date"
@@ -398,7 +397,7 @@ const AuditLogs = () => {
               className={`${inputClass} mt-1`}
             />
             {rangeInvalid && (
-              <span className="block text-[11px] text-rose-300 mt-1">“From” must not be after “To”.</span>
+              <span className="block text-xs text-danger-text mt-1">“From” must not be after “To”.</span>
             )}
           </label>
 
@@ -407,7 +406,7 @@ const AuditLogs = () => {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="w-full px-3 py-2.5 text-sm font-medium text-slate-400 hover:text-white border border-slate-700/60 rounded-lg hover:bg-slate-800 transition-colors"
+                className="btn btn-secondary w-full"
               >
                 Clear filters
               </button>
@@ -417,7 +416,7 @@ const AuditLogs = () => {
       </div>
 
       {error && data.logs.length > 0 && (
-        <div className="flex items-center gap-2 p-3 rounded-xl mb-4 bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm">
+        <div className="flex items-center gap-2 p-3 rounded-md mb-4 bg-danger-soft border border-danger-line text-danger-text text-sm">
           <AlertCircle size={16} className="flex-shrink-0" />
           {error}
         </div>
@@ -428,8 +427,8 @@ const AuditLogs = () => {
       ) : data.logs.length === 0 && error ? (
         <RetryCard message={error} onRetry={refresh} />
       ) : data.logs.length === 0 ? (
-        <div className="content-card">
-          <EmptyState
+        <div className="panel panel-pad">
+          <Empty
             title={hasFilters ? 'No matching entries' : 'No audit entries yet'}
             description={
               hasFilters
@@ -439,18 +438,18 @@ const AuditLogs = () => {
           />
         </div>
       ) : (
-        <div className="content-card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+        <div className="panel panel-pad overflow-hidden">
+          <div className="table-wrap">
+            <table className="table">
               <thead>
-                <tr className="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-800">
-                  <th className="px-3 py-3 w-8"><span className="sr-only">Details</span></th>
-                  <th className="px-3 py-3 font-semibold">Time</th>
-                  <th className="px-3 py-3 font-semibold">Severity</th>
-                  <th className="px-3 py-3 font-semibold">Action</th>
-                  <th className="px-3 py-3 font-semibold hidden md:table-cell">Actor</th>
-                  <th className="px-3 py-3 font-semibold hidden lg:table-cell">Resource</th>
-                  <th className="px-3 py-3 font-semibold hidden xl:table-cell">IP</th>
+                <tr>
+                  <th scope="col" className="w-8"><span className="sr-only">Details</span></th>
+                  <th scope="col">Time</th>
+                  <th scope="col">Severity</th>
+                  <th scope="col">Action</th>
+                  <th scope="col" className="hidden md:table-cell">Actor</th>
+                  <th scope="col" className="hidden lg:table-cell">Resource</th>
+                  <th scope="col" className="hidden xl:table-cell">IP</th>
                 </tr>
               </thead>
               <tbody>
@@ -459,45 +458,45 @@ const AuditLogs = () => {
                   const metadataText = formatMetadata(log.metadata);
                   return (
                     <React.Fragment key={log._id}>
-                      <tr className="border-b border-slate-800/50 hover:bg-slate-800/20 transition-colors">
-                        <td className="px-3 py-3">
+                      <tr>
+                        <td>
                           <button
                             type="button"
                             onClick={() => toggleRow(log._id)}
                             aria-expanded={isOpen}
                             aria-label={`${isOpen ? 'Hide' : 'Show'} details for ${log.action}`}
-                            className="text-slate-500 hover:text-slate-200 transition-colors"
+                            className="text-muted hover:text-fg transition-colors"
                           >
                             {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                           </button>
                         </td>
-                        <td className="px-3 py-3 text-slate-400 text-xs whitespace-nowrap" title={log.createdAt || undefined}>
+                        <td className="whitespace-nowrap" title={log.createdAt || undefined}>
                           {formatDateTime(log.createdAt)}
                         </td>
-                        <td className="px-3 py-3"><StatusPill value={log.severity} /></td>
-                        <td className="px-3 py-3 font-mono text-xs text-slate-200">{log.action}</td>
-                        <td className="px-3 py-3 hidden md:table-cell">
+                        <td><StatusPill value={log.severity} /></td>
+                        <td className="font-mono">{log.action}</td>
+                        <td className="hidden md:table-cell">
                           {log.actorEmail ? (
                             <>
-                              <p className="text-slate-200 text-xs">{log.actorEmail}</p>
-                              {log.actorRole && <p className="text-slate-500 text-[11px]">{log.actorRole}</p>}
+                              <p className="text-fg text-xs">{log.actorEmail}</p>
+                              {log.actorRole && <p className="text-muted text-xs">{log.actorRole}</p>}
                             </>
                           ) : (
-                            <span className="text-slate-500 text-xs">system / anonymous</span>
+                            <span className="text-muted text-xs">system / anonymous</span>
                           )}
                         </td>
-                        <td className="px-3 py-3 hidden lg:table-cell">
-                          <p className="text-slate-300 text-xs">{log.resourceType}</p>
+                        <td className="hidden lg:table-cell">
+                          <p className="text-secondary text-xs">{log.resourceType}</p>
                           {log.resourceId && (
-                            <p className="text-slate-500 text-[11px] font-mono" title={log.resourceId}>
+                            <p className="text-muted text-xs font-mono" title={log.resourceId}>
                               {shortWallet(log.resourceId)}
                             </p>
                           )}
                         </td>
-                        <td className="px-3 py-3 hidden xl:table-cell text-slate-500 text-xs font-mono">{log.ip || '—'}</td>
+                        <td className="hidden xl:table-cell font-mono">{log.ip || '—'}</td>
                       </tr>
                       {isOpen && (
-                        <tr className="border-b border-slate-800/50 bg-slate-900/40">
+                        <tr>
                           <td />
                           <td colSpan={6} className="px-3 py-4">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
@@ -508,13 +507,13 @@ const AuditLogs = () => {
                               <DetailRow label="User agent" value={log.userAgent} />
                               <DetailRow label="Recorded at" value={log.createdAt} mono />
                             </div>
-                            <p className="text-[11px] uppercase tracking-wide text-slate-500 mb-1">Metadata</p>
+                            <p className="text-xs text-muted mb-1">Metadata</p>
                             {metadataText ? (
-                              <pre className="text-xs text-slate-300 bg-slate-950 border border-slate-800 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap break-words">
+                              <pre className="text-xs text-secondary bg-bg border border-line rounded-sm p-3 overflow-x-auto whitespace-pre-wrap break-words">
                                 {metadataText}
                               </pre>
                             ) : (
-                              <p className="text-xs text-slate-600">None recorded.</p>
+                              <p className="text-xs text-muted">None recorded.</p>
                             )}
                           </td>
                         </tr>

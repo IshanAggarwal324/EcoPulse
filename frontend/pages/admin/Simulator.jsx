@@ -36,15 +36,14 @@ const FAILURE_MODE_OPTIONS = [
   ['intermittent', 'Intermittent'],
 ];
 
-const inputClass =
-  'w-full px-3 py-2.5 bg-slate-950 border border-slate-700/60 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40';
-const labelClass = 'block text-sm font-medium text-slate-300 mb-1.5';
+const inputClass = 'input';
+const labelClass = 'field-label';
 
 const FAILURE_TONE = {
-  offline: 'bg-rose-500/10 text-rose-400 border-rose-500/30',
-  reduced_output: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
-  spike: 'bg-fuchsia-500/10 text-fuchsia-400 border-fuchsia-500/30',
-  intermittent: 'bg-blue-500/10 text-blue-400 border-blue-500/30',
+  offline: 'bg-danger-soft text-danger-text border-danger-line',
+  reduced_output: 'bg-warning-soft text-warning-text border-warning-line',
+  spike: 'bg-sunken text-secondary border-line',
+  intermittent: 'bg-info-soft text-info-text border-info-line',
 };
 
 const cloneConfig = (config) => ({
@@ -229,7 +228,7 @@ const Simulator = () => {
 
   if (loading) {
     return (
-      <div className="page-section w-full">
+      <div className="space-y-6 pb-8 w-full">
         <SectionTitle title="Simulator" subtitle="Configurable grid simulator" />
         <PageLoader message="Loading simulator…" />
       </div>
@@ -241,15 +240,15 @@ const Simulator = () => {
   const enabled = draft?.enabled ?? config?.enabled;
 
   const bannerTone = !embedded
-    ? { label: 'CLI mode', sub: 'Run a separate simulator process', cls: 'text-slate-300 bg-slate-700/20 border-slate-600/40', Icon: Activity }
+    ? { label: 'CLI mode', sub: 'Run a separate simulator process', cls: 'text-secondary bg-sunken border-line', Icon: Activity }
     : !enabled
-      ? { label: 'Paused', sub: 'Enabled flag is off', cls: 'text-amber-400 bg-amber-500/10 border-amber-500/30', Icon: Power }
+      ? { label: 'Paused', sub: 'Enabled flag is off', cls: 'text-warning-text bg-warning-soft border-warning-line', Icon: Power }
       : running
-        ? { label: 'Running', sub: `${status.nodes ?? 0} nodes · ~${status.intervalMs ?? '—'}ms interval`, cls: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30', Icon: CheckCircle2 }
-        : { label: 'Not running', sub: 'Enabled but no active runner', cls: 'text-rose-400 bg-rose-500/10 border-rose-500/30', Icon: XCircle };
+        ? { label: 'Running', sub: `${status.nodes ?? 0} nodes · ~${status.intervalMs ?? '—'}ms interval`, cls: 'text-success-text bg-success-soft border-success-line', Icon: CheckCircle2 }
+        : { label: 'Not running', sub: 'Enabled but no active runner', cls: 'text-danger-text bg-danger-soft border-danger-line', Icon: XCircle };
 
   return (
-    <div className="page-section w-full">
+    <div className="space-y-6 pb-8 w-full">
       <SectionTitle
         title="Simulator"
         subtitle="Profiles, schedules, failure modes, and runtime control"
@@ -258,11 +257,8 @@ const Simulator = () => {
             <button
               type="button"
               onClick={() => setAutoRefresh((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition-colors ${
-                autoRefresh
-                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                  : 'bg-slate-800/60 text-slate-400 border-slate-700/40 hover:text-slate-200'
-              }`}
+              className="btn btn-secondary btn-sm"
+              aria-pressed={autoRefresh}
               title="Toggle auto-refresh"
             >
               <Activity size={14} />
@@ -271,7 +267,7 @@ const Simulator = () => {
             <button
               type="button"
               onClick={loadStatusAndReadings}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-800/60 text-slate-300 border border-slate-700/40 hover:bg-slate-800 transition-colors"
+              className="btn btn-secondary btn-sm"
             >
               <RefreshCw size={14} />
               Refresh
@@ -281,18 +277,18 @@ const Simulator = () => {
       />
 
       {!mutate && (
-        <div className="flex items-center gap-2 p-3 rounded-xl mb-4 bg-blue-500/10 border border-blue-500/25 text-blue-300 text-sm">
+        <div className="flex items-center gap-2 p-3 rounded-md mb-4 bg-info-soft border border-info-line text-info-text text-sm">
           <ShieldOff size={16} className="flex-shrink-0" />
           You have read-only access. Simulator mutations are restricted to admins.
         </div>
       )}
 
       {/* Status banner */}
-      <div className={`flex items-center justify-between gap-3 p-4 rounded-2xl border mb-6 ${bannerTone.cls}`}>
+      <div className={`flex items-center justify-between gap-3 p-4 rounded-md border ${bannerTone.cls}`}>
         <div className="flex items-center gap-3 min-w-0">
-          <bannerTone.Icon size={20} className="flex-shrink-0" />
+          <bannerTone.Icon size={16} className="flex-shrink-0" />
           <div className="min-w-0">
-            <p className="text-sm font-bold">{bannerTone.label}</p>
+            <p className="text-sm font-semibold">{bannerTone.label}</p>
             <p className="text-xs opacity-80 truncate">{bannerTone.sub}</p>
           </div>
         </div>
@@ -301,11 +297,7 @@ const Simulator = () => {
             type="button"
             onClick={handleToggleEnabled}
             disabled={toggling}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-xl transition-all disabled:opacity-50 ${
-              enabled
-                ? 'bg-amber-500/90 hover:bg-amber-500 text-white'
-                : 'bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white shadow-lg shadow-emerald-500/15'
-            }`}
+            className={`btn ${enabled ? 'btn-secondary' : 'btn-primary'}`}
           >
             {toggling ? <Loader2 size={16} className="animate-spin" /> : <Power size={16} />}
             {enabled ? 'Pause' : 'Start'}
@@ -325,10 +317,10 @@ const Simulator = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
         {/* General settings */}
-        <div className="content-card">
-          <h3 className="text-sm font-semibold text-slate-200 mb-4 flex items-center gap-2">
-            <SlidersHorizontal size={16} className="text-emerald-400" /> General settings
-          </h3>
+        <div className="panel panel-pad">
+          <h2 className="text-sm font-semibold text-fg mb-4 flex items-center gap-2">
+            <SlidersHorizontal size={16} className="text-muted" /> General settings
+          </h2>
           <div className="grid grid-cols-2 gap-4 mb-4">
             <div>
               <label className={labelClass} htmlFor="simInterval">Tick interval (ms)</label>
@@ -363,49 +355,49 @@ const Simulator = () => {
               type="button"
               onClick={handleSave}
               disabled={!mutate || saving || !dirty}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-xl bg-emerald-500/90 hover:bg-emerald-500 text-white transition-colors disabled:opacity-50"
+              className="btn btn-secondary"
             >
-              {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+              {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
               Save changes
             </button>
             <button
               type="button"
               onClick={handleRestart}
               disabled={!mutate || restarting || !embedded}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-xl bg-slate-800/60 text-slate-300 border border-slate-700/40 hover:bg-slate-800 transition-colors disabled:opacity-50"
+              className="btn btn-secondary"
               title={embedded ? 'Restart the embedded runner' : 'Only available when embedded'}
             >
-              {restarting ? <Loader2 size={15} className="animate-spin" /> : <RotateCw size={15} />}
+              {restarting ? <Loader2 size={16} className="animate-spin" /> : <RotateCw size={16} />}
               Restart
             </button>
             <button
               type="button"
               onClick={handleReset}
               disabled={!mutate || resetting}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-xl bg-slate-800/60 text-slate-300 border border-slate-700/40 hover:bg-slate-800 transition-colors disabled:opacity-50"
+              className="btn btn-secondary"
             >
-              {resetting ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
+              {resetting ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
               Reset to defaults
             </button>
           </div>
           {dirty && mutate && (
-            <p className="text-xs text-amber-400 mt-3 flex items-center gap-1.5">
-              <AlertCircle size={12} /> You have unsaved changes.
+            <p className="text-xs text-warning-text mt-3 flex items-center gap-2">
+              <AlertCircle size={14} /> You have unsaved changes.
             </p>
           )}
         </div>
 
         {/* Schedule preview */}
-        <div className="content-card">
+        <div className="panel panel-pad">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-              <Activity size={16} className="text-emerald-400" /> Diurnal schedule preview
-            </h3>
+            <h2 className="text-sm font-semibold text-fg flex items-center gap-2">
+              <Activity size={16} className="text-muted" /> Diurnal schedule preview
+            </h2>
             <select
               aria-label="Preview source type"
               value={previewSource}
               onChange={(e) => setPreviewSource(e.target.value)}
-              className="px-3 py-1.5 bg-slate-950 border border-slate-700/60 rounded-lg text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+              className="input"
             >
               {SOURCE_TYPES.map((s) => (
                 <option key={s} value={s}>{SOURCE_TYPE_LABELS[s]}</option>
@@ -419,15 +411,15 @@ const Simulator = () => {
       </div>
 
       {/* Profile editor */}
-      <div className="content-card mb-6">
-        <h3 className="text-sm font-semibold text-slate-200 mb-4 flex items-center gap-2">
-          <Gauge size={16} className="text-emerald-400" /> Capacity profiles
-        </h3>
+      <div className="panel panel-pad">
+        <h2 className="text-sm font-semibold text-fg mb-4 flex items-center gap-2">
+          <Gauge size={16} className="text-muted" /> Capacity profiles
+        </h2>
         <div className="space-y-4">
           {draft?.profiles.map((p, idx) => (
             <div key={p.sourceType} className="grid grid-cols-1 md:grid-cols-[140px_1fr_1fr] gap-4 items-center">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-semibold border border-emerald-500/25">
+                <span className="px-3 py-1 badge badge-neutral">
                   {SOURCE_TYPE_LABELS[p.sourceType] || p.sourceType}
                 </span>
               </div>
@@ -459,11 +451,11 @@ const Simulator = () => {
       </div>
 
       {/* Failure modes */}
-      <div className="content-card mb-6">
+      <div className="panel panel-pad">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-            <Zap size={16} className="text-emerald-400" /> Failure modes
-          </h3>
+          <h2 className="text-sm font-semibold text-fg flex items-center gap-2">
+            <Zap size={16} className="text-muted" /> Failure modes
+          </h2>
           {mutate && (
             <button
               type="button"
@@ -484,7 +476,7 @@ const Simulator = () => {
                   },
                 ],
               }))}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-400 border border-emerald-500/25 bg-emerald-500/10 hover:bg-emerald-500/20 rounded-lg transition-colors"
+              className="btn btn-secondary btn-sm"
             >
               <Plus size={14} /> Add mode
             </button>
@@ -492,7 +484,7 @@ const Simulator = () => {
         </div>
 
         {draft?.failureModes.length === 0 ? (
-          <p className="text-sm text-slate-500 py-2">
+          <p className="text-sm text-muted py-2">
             No failure modes configured. Add one to simulate outages, reduced output, spikes, or intermittent drops.
           </p>
         ) : (
@@ -519,52 +511,52 @@ const Simulator = () => {
       </div>
 
       {/* Live readings */}
-      <div className="content-card">
+      <div className="panel panel-pad">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-            <Activity size={16} className="text-emerald-400" /> Live readings
-            {running && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />}
-          </h3>
-          <span className="text-xs text-slate-500">{readings.length} recent</span>
+          <h2 className="text-sm font-semibold text-fg flex items-center gap-2">
+            <Activity size={16} className="text-muted" /> Live readings
+            {running && <span className="w-2 h-2 rounded-full bg-success animate-pulse" />}
+          </h2>
+          <span className="text-xs text-muted">{readings.length} recent</span>
         </div>
         {readings.length === 0 ? (
-          <p className="text-sm text-slate-500 py-2">
+          <p className="text-sm text-muted py-2">
             {embedded ? 'Waiting for the embedded runner to emit readings…' : 'Start the embedded simulator to see live readings.'}
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="table-wrap">
+            <table className="table">
               <thead>
-                <tr className="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-800">
-                  <th className="px-3 py-2 font-semibold">Node</th>
-                  <th className="px-3 py-2 font-semibold hidden sm:table-cell">Source</th>
-                  <th className="px-3 py-2 font-semibold text-right">Generated</th>
-                  <th className="px-3 py-2 font-semibold text-right">Consumed</th>
-                  <th className="px-3 py-2 font-semibold hidden md:table-cell">Failures</th>
-                  <th className="px-3 py-2 font-semibold text-right">Time</th>
+                <tr>
+                  <th scope="col">Node</th>
+                  <th scope="col" className="hidden sm:table-cell">Source</th>
+                  <th scope="col" className="num">Generated</th>
+                  <th scope="col" className="num">Consumed</th>
+                  <th scope="col" className="hidden md:table-cell">Failures</th>
+                  <th scope="col" className="num">Time</th>
                 </tr>
               </thead>
               <tbody>
                 {readings.map((r, i) => (
-                  <tr key={`${r.nodeId}-${r.timestamp}-${i}`} className="border-b border-slate-800/50 last:border-0">
-                    <td className="px-3 py-2 text-slate-300 text-xs truncate max-w-[160px]">{r.name || r.nodeId}</td>
-                    <td className="px-3 py-2 hidden sm:table-cell text-slate-400 text-xs">{r.sourceType || '—'}</td>
-                    <td className="px-3 py-2 text-right text-emerald-400 text-xs font-medium">{r.energyGenerated} kW</td>
-                    <td className="px-3 py-2 text-right text-rose-400 text-xs font-medium">{r.energyConsumed} kW</td>
-                    <td className="px-3 py-2 hidden md:table-cell">
+                  <tr key={`${r.nodeId}-${r.timestamp}-${i}`}>
+                    <td className="truncate max-w-[160px]">{r.name || r.nodeId}</td>
+                    <td className="hidden sm:table-cell">{r.sourceType || '—'}</td>
+                    <td className="num">{r.energyGenerated} kW</td>
+                    <td className="num">{r.energyConsumed} kW</td>
+                    <td className="hidden md:table-cell">
                       {r.failures?.length ? (
                         <div className="flex flex-wrap gap-1">
                           {r.failures.map((f, j) => (
-                            <span key={j} className={`px-1.5 py-0.5 rounded text-[10px] border ${FAILURE_TONE[f] || FAILURE_TONE.offline}`}>
+                            <span key={j} className={`px-2 py-1 rounded-sm text-xs border ${FAILURE_TONE[f] || FAILURE_TONE.offline}`}>
                               {f}
                             </span>
                           ))}
                         </div>
                       ) : (
-                        <span className="text-slate-600 text-xs">—</span>
+                        <span className="text-muted text-xs">—</span>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-right text-slate-500 text-xs">{timeAgo(r.timestamp)}</td>
+                    <td className="num">{timeAgo(r.timestamp)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -577,17 +569,17 @@ const Simulator = () => {
 };
 
 const StatCard = ({ label, value, tone = 'default' }) => (
-  <div className="content-card">
-    <p className="text-[11px] uppercase tracking-wide text-slate-500 mb-1">{label}</p>
-    <p className={`text-lg font-bold truncate ${tone === 'good' ? 'text-emerald-400' : 'text-white'}`}>{value}</p>
+  <div className="panel panel-pad">
+    <p className="text-13 text-muted">{label}</p>
+    <p className={`text-lg font-semibold truncate ${tone === 'good' ? 'text-success-text' : 'text-fg'}`}>{value}</p>
   </div>
 );
 
 const CapacitySlider = ({ label, value, max, disabled, onChange }) => (
   <div>
-    <div className="flex items-center justify-between mb-1.5">
-      <span className="text-xs text-slate-400">{label}</span>
-      <span className="text-xs font-semibold text-white tabular-nums">{Number(value).toFixed(0)} kW</span>
+    <div className="flex items-center justify-between mb-2">
+      <span className="text-xs text-muted">{label}</span>
+      <span className="text-xs font-semibold text-fg tabular-nums">{Number(value).toFixed(0)} kW</span>
     </div>
     <input
       type="range"
@@ -597,18 +589,17 @@ const CapacitySlider = ({ label, value, max, disabled, onChange }) => (
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(Number(e.target.value))}
-      className="w-full accent-emerald-500 cursor-pointer disabled:opacity-50"
+      className="w-full accent-accent cursor-pointer disabled:opacity-50"
     />
   </div>
 );
 
 const FailureModeRow = ({ mode, nodes, disabled, onChange, onRemove }) => {
   const set = (field, val) => onChange({ ...mode, [field]: val });
-  const selectClass =
-    'w-full px-2.5 py-2 bg-slate-950 border border-slate-700/60 rounded-lg text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40';
+  const selectClass = 'input w-auto';
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+    <div className="rounded-md border border-line bg-bg p-3">
       <div className="flex items-start justify-between gap-2 mb-3">
         <input
           type="text"
@@ -616,24 +607,24 @@ const FailureModeRow = ({ mode, nodes, disabled, onChange, onRemove }) => {
           disabled={disabled}
           onChange={(e) => set('label', e.target.value)}
           placeholder="Label (optional)"
-          className="flex-1 px-2.5 py-1.5 bg-transparent border-0 text-sm text-slate-200 placeholder:text-slate-600 focus:outline-none"
+          className="input flex-1"
         />
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1.5 cursor-pointer">
+          <label className="flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
               checked={mode.enabled !== false}
               disabled={disabled}
               onChange={(e) => set('enabled', e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 text-emerald-600 focus:ring-emerald-500"
+              className="check w-3.5"
             />
-            <span className="text-[11px] text-slate-400">Enabled</span>
+            <span className="text-xs text-muted">Enabled</span>
           </label>
           {disabled ? null : (
             <button
               type="button"
               onClick={onRemove}
-              className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
+              className="p-2 text-muted hover:text-danger-text hover:bg-danger-soft rounded-sm transition-colors"
               title="Remove failure mode"
             >
               <Trash2 size={14} />
@@ -643,14 +634,14 @@ const FailureModeRow = ({ mode, nodes, disabled, onChange, onRemove }) => {
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div>
-          <span className="text-[11px] text-slate-500">Target</span>
+          <span className="text-xs text-muted">Target</span>
           <select value={mode.target} disabled={disabled} onChange={(e) => set('target', e.target.value)} className={selectClass}>
             <option value="source">All of source</option>
             <option value="node">Specific node</option>
           </select>
         </div>
         <div>
-          <span className="text-[11px] text-slate-500">{mode.target === 'node' ? 'Node' : 'Source'}</span>
+          <span className="text-xs text-muted">{mode.target === 'node' ? 'Node' : 'Source'}</span>
           {mode.target === 'node' ? (
             <select value={mode.nodeId || ''} disabled={disabled} onChange={(e) => set('nodeId', e.target.value || null)} className={selectClass}>
               <option value="">Select node…</option>
@@ -667,7 +658,7 @@ const FailureModeRow = ({ mode, nodes, disabled, onChange, onRemove }) => {
           )}
         </div>
         <div>
-          <span className="text-[11px] text-slate-500">Mode</span>
+          <span className="text-xs text-muted">Mode</span>
           <select value={mode.mode} disabled={disabled} onChange={(e) => set('mode', e.target.value)} className={selectClass}>
             {FAILURE_MODE_OPTIONS.map(([v, l]) => (
               <option key={v} value={v}>{l}</option>
@@ -675,7 +666,7 @@ const FailureModeRow = ({ mode, nodes, disabled, onChange, onRemove }) => {
           </select>
         </div>
         <div>
-          <span className="text-[11px] text-slate-500">Multiplier</span>
+          <span className="text-xs text-muted">Multiplier</span>
           <input
             type="number"
             min={0}
@@ -687,7 +678,7 @@ const FailureModeRow = ({ mode, nodes, disabled, onChange, onRemove }) => {
           />
         </div>
         <div className="col-span-2 md:col-span-2">
-          <span className="text-[11px] text-slate-500">Probability / tick</span>
+          <span className="text-xs text-muted">Probability / tick</span>
           <div className="flex items-center gap-2">
             <input
               type="range"
@@ -697,15 +688,15 @@ const FailureModeRow = ({ mode, nodes, disabled, onChange, onRemove }) => {
               value={mode.probability}
               disabled={disabled}
               onChange={(e) => set('probability', Number(e.target.value))}
-              className="flex-1 accent-amber-500 cursor-pointer disabled:opacity-50"
+              className="flex-1 accent-accent cursor-pointer disabled:opacity-50"
             />
-            <span className="text-xs font-semibold text-white tabular-nums w-10 text-right">
+            <span className="text-xs font-semibold text-fg tabular-nums w-10 text-right">
               {Math.round((mode.probability ?? 0) * 100)}%
             </span>
           </div>
         </div>
         <div className="col-span-2 md:col-span-2">
-          <span className="text-[11px] text-slate-500">Duration (ticks)</span>
+          <span className="text-xs text-muted">Duration (ticks)</span>
           <input
             type="number"
             min={1}

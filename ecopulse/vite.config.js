@@ -16,6 +16,7 @@ export default defineConfig({
   optimizeDeps: {
     // victory-vendor has no "." export (only d3-* subpaths) — do not include it here.
     include: ['recharts', 'react-is', 'react-redux', 'immer', 'leaflet', 'react-leaflet'],
+    esbuildOptions: { supported: { destructuring: true } },
   },
   resolve: {
     dedupe: ['react', 'react-dom', 'react-router-dom', 'react-is'],
@@ -25,6 +26,10 @@ export default defineConfig({
       'react-router-dom': dep('react-router-dom'),
       'lucide-react': dep('lucide-react'),
       ethers: dep('ethers'),
+      '@radix-ui/react-dialog': dep('@radix-ui/react-dialog'),
+      '@radix-ui/react-dropdown-menu': dep('@radix-ui/react-dropdown-menu'),
+      '@radix-ui/react-tabs': dep('@radix-ui/react-tabs'),
+      '@radix-ui/react-tooltip': dep('@radix-ui/react-tooltip'),
       recharts: dep('recharts/es6/index.js'),
       'socket.io-client': dep('socket.io-client/build/esm/index.js'),
       // Module 9.5 — frontend sources live outside the project root, so bare

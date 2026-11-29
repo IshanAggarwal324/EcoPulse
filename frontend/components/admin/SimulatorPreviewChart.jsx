@@ -6,7 +6,7 @@ const Chart = lazy(() => import('./SimulatorPreviewChartInner'));
 export default function SimulatorPreviewChart({ data }) {
   if (!data?.length) {
     return (
-      <div className="h-full flex items-center justify-center text-slate-500 text-sm">
+      <div className="h-full flex items-center justify-center text-muted text-sm">
         No preview data
       </div>
     );
@@ -15,8 +15,8 @@ export default function SimulatorPreviewChart({ data }) {
   return (
     <Suspense
       fallback={
-        <div className="flex items-center justify-center h-full text-slate-500 gap-2">
-          <Loader2 size={18} className="animate-spin" />
+        <div className="flex items-center justify-center h-full text-muted gap-2">
+          <Loader2 size={16} className="animate-spin" />
           <span className="text-sm">Loading chart…</span>
         </div>
       }

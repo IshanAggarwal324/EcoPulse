@@ -5,6 +5,7 @@ import {
   getRecaptchaVersion,
   loadCaptchaScript,
 } from '../../utils/captcha';
+import { getTheme } from '../kit/theme';
 
 const CaptchaField = forwardRef(({ onTokenChange, onError, resetKey = 0, disabled = false }, ref) => {
   const containerRef = useRef(null);
@@ -56,7 +57,7 @@ const CaptchaField = forwardRef(({ onTokenChange, onError, resetKey = 0, disable
         if (provider === 'turnstile' && window.turnstile) {
           widgetIdRef.current = window.turnstile.render(containerRef.current, {
             sitekey: siteKey,
-            theme: 'dark',
+            theme: getTheme(),
             callback: (token) => {
               onTokenChange?.(token);
               onError?.('');
@@ -73,7 +74,7 @@ const CaptchaField = forwardRef(({ onTokenChange, onError, resetKey = 0, disable
         if (provider === 'hcaptcha' && window.hcaptcha) {
           widgetIdRef.current = window.hcaptcha.render(containerRef.current, {
             sitekey: siteKey,
-            theme: 'dark',
+            theme: getTheme(),
             callback: (token) => {
               onTokenChange?.(token);
               onError?.('');
@@ -90,7 +91,7 @@ const CaptchaField = forwardRef(({ onTokenChange, onError, resetKey = 0, disable
         if (provider === 'recaptcha' && window.grecaptcha) {
           widgetIdRef.current = window.grecaptcha.render(containerRef.current, {
             sitekey: siteKey,
-            theme: 'dark',
+            theme: getTheme(),
             callback: (token) => {
               onTokenChange?.(token);
               onError?.('');
@@ -133,13 +134,13 @@ const CaptchaField = forwardRef(({ onTokenChange, onError, resetKey = 0, disable
 
   if (isRecaptchaV3) {
     return (
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-muted">
         This form is protected by reCAPTCHA v3. Google&apos;s{' '}
-        <a href="https://policies.google.com/privacy" className="text-emerald-400 hover:underline" target="_blank" rel="noreferrer">
+        <a href="https://policies.google.com/privacy" className="link" target="_blank" rel="noreferrer">
           Privacy Policy
         </a>{' '}
         and{' '}
-        <a href="https://policies.google.com/terms" className="text-emerald-400 hover:underline" target="_blank" rel="noreferrer">
+        <a href="https://policies.google.com/terms" className="link" target="_blank" rel="noreferrer">
           Terms of Service
         </a>{' '}
         apply.
@@ -152,11 +153,11 @@ const CaptchaField = forwardRef(({ onTokenChange, onError, resetKey = 0, disable
       <div
         id={`captcha-${mountId}`}
         ref={containerRef}
-        className={`min-h-[65px] flex items-center ${disabled ? 'opacity-50 pointer-events-none' : ''}`}
+        className={`min-h-16 flex items-center ${disabled ? 'opacity-50 pointer-events-none' : ''}`}
         aria-live="polite"
       />
       {loadError && (
-        <p className="text-sm text-rose-400 flex items-center gap-1.5">{loadError}</p>
+        <p className="field-error">{loadError}</p>
       )}
     </div>
   );

@@ -184,6 +184,7 @@ describe('MarketplaceOrderCard with an open escrow', () => {
 
   test('shows "In escrow" and hides the buy buttons from other users', () => {
     render(
+      <table><tbody>
       <MarketplaceOrderCard
         order={order}
         account={BUYER}
@@ -192,7 +193,8 @@ describe('MarketplaceOrderCard with an open escrow', () => {
         onPurchase={vi.fn()}
         onPurchaseEscrow={vi.fn()}
         onCancel={vi.fn()}
-      />,
+      />
+      </tbody></table>,
     );
     expect(screen.getByText('In escrow')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /buy now/i })).not.toBeInTheDocument();
@@ -201,6 +203,7 @@ describe('MarketplaceOrderCard with an open escrow', () => {
 
   test('a normal order still shows both buy buttons', () => {
     render(
+      <table><tbody>
       <MarketplaceOrderCard
         order={{ ...order, inEscrow: false }}
         account={BUYER}
@@ -209,7 +212,8 @@ describe('MarketplaceOrderCard with an open escrow', () => {
         onPurchase={vi.fn()}
         onPurchaseEscrow={vi.fn()}
         onCancel={vi.fn()}
-      />,
+      />
+      </tbody></table>,
     );
     expect(screen.getByRole('button', { name: /buy now/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /buy via escrow/i })).toBeInTheDocument();
@@ -217,6 +221,7 @@ describe('MarketplaceOrderCard with an open escrow', () => {
 
   test('the seller can still cancel their own order that is in escrow', () => {
     render(
+      <table><tbody>
       <MarketplaceOrderCard
         order={order}
         account={SELLER}
@@ -225,7 +230,8 @@ describe('MarketplaceOrderCard with an open escrow', () => {
         onPurchase={vi.fn()}
         onPurchaseEscrow={vi.fn()}
         onCancel={vi.fn()}
-      />,
+      />
+      </tbody></table>,
     );
     expect(screen.getByRole('button', { name: /cancel order/i })).toBeInTheDocument();
   });
@@ -234,6 +240,7 @@ describe('MarketplaceOrderCard with an open escrow', () => {
 
   test('a completed order shows "Completed", not "Active", and nobody else can buy it', () => {
     render(
+      <table><tbody>
       <MarketplaceOrderCard
         order={completed}
         account={BUYER}
@@ -242,7 +249,8 @@ describe('MarketplaceOrderCard with an open escrow', () => {
         onPurchase={vi.fn()}
         onPurchaseEscrow={vi.fn()}
         onCancel={vi.fn()}
-      />,
+      />
+      </tbody></table>,
     );
     expect(screen.getByText('Completed')).toBeInTheDocument();
     expect(screen.queryByText('Active')).not.toBeInTheDocument();
@@ -254,6 +262,7 @@ describe('MarketplaceOrderCard with an open escrow', () => {
   test('the seller of a completed order is asked to close the listing', async () => {
     const onCancel = vi.fn();
     render(
+      <table><tbody>
       <MarketplaceOrderCard
         order={completed}
         account={SELLER}
@@ -262,7 +271,8 @@ describe('MarketplaceOrderCard with an open escrow', () => {
         onPurchase={vi.fn()}
         onPurchaseEscrow={vi.fn()}
         onCancel={onCancel}
-      />,
+      />
+      </tbody></table>,
     );
     expect(screen.getByText(/paid through escrow/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /cancel order/i })).not.toBeInTheDocument();

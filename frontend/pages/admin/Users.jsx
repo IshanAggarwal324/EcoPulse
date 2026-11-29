@@ -12,7 +12,7 @@ import {
   Check,
 } from 'lucide-react';
 import SectionTitle from '../../components/ui/SectionTitle';
-import EmptyState from '../../components/ui/EmptyState';
+import { Empty } from '../../components/kit/States';
 import PageLoader from '../../components/ui/PageLoader';
 import RoleBadge from '../../components/admin/RoleBadge';
 import BanUserModal from '../../components/admin/BanUserModal';
@@ -201,40 +201,40 @@ const Users = () => {
   const meta = data.meta || {};
 
   return (
-    <div className="page-section w-full">
+    <div className="space-y-6 pb-8 w-full">
       <SectionTitle
         title="Users"
         subtitle="Manage accounts, roles, and access"
         action={
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/60 border border-slate-700/40 text-slate-400 text-xs font-medium">
+          <span className="inline-flex items-center gap-2 px-3 py-2 rounded-sm bg-sunken border border-line text-muted text-xs font-medium">
             <UsersIcon size={14} />
             {meta.total ?? 0} total
           </span>
         }
       />
 
-      <p className="text-xs text-amber-300/80 -mt-2 mb-4">
+      <p className="text-xs text-warning-text -mt-2 mb-4">
         Always verify a wallet address before sending funds — clipboard malware can silently swap copied addresses.
       </p>
 
       {!mutate && (
-        <div className="flex items-center gap-2 p-3 rounded-xl mb-4 bg-blue-500/10 border border-blue-500/25 text-blue-300 text-sm">
+        <div className="flex items-center gap-2 p-3 rounded-md mb-4 bg-info-soft border border-info-line text-info-text text-sm">
           <ShieldOff size={16} className="flex-shrink-0" />
           You have read-only access. Mutation actions are restricted to admins.
         </div>
       )}
 
-      <div className="content-card mb-4">
+      <div className="panel panel-pad mb-4">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
             <input
               type="text"
               aria-label="Search users by name or email"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search by name or email…"
-              className="w-full pl-9 pr-3 py-2.5 bg-slate-950 border border-slate-700/60 rounded-lg text-sm text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+              className="input w-full pl-8"
             />
           </div>
           <div className="flex gap-3">
@@ -245,7 +245,7 @@ const Users = () => {
                 setRoleFilter(e.target.value);
                 setPage(1);
               }}
-              className="px-3 py-2.5 bg-slate-950 border border-slate-700/60 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+              className="input"
             >
               <option value="">All roles</option>
               {ROLE_OPTIONS.map((r) => (
@@ -259,7 +259,7 @@ const Users = () => {
                 setBannedFilter(e.target.value);
                 setPage(1);
               }}
-              className="px-3 py-2.5 bg-slate-950 border border-slate-700/60 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+              className="input"
             >
               <option value="">All status</option>
               <option value="false">Active</option>
@@ -269,7 +269,7 @@ const Users = () => {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="px-3 py-2.5 text-sm font-medium text-slate-400 hover:text-white border border-slate-700/60 rounded-lg hover:bg-slate-800 transition-colors"
+                className="btn btn-secondary"
               >
                 Clear
               </button>
@@ -279,7 +279,7 @@ const Users = () => {
       </div>
 
       {error && data.users.length > 0 && (
-        <div className="flex items-center gap-2 p-3 rounded-xl mb-4 bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm">
+        <div className="flex items-center gap-2 p-3 rounded-md mb-4 bg-danger-soft border border-danger-line text-danger-text text-sm">
           <AlertCircle size={16} className="flex-shrink-0" />
           {error}
         </div>
@@ -290,9 +290,8 @@ const Users = () => {
       ) : data.users.length === 0 && error ? (
         <RetryCard message={error} onRetry={refresh} />
       ) : data.users.length === 0 ? (
-        <div className="content-card">
-          <EmptyState
-            illustration="default"
+        <div className="panel panel-pad">
+          <Empty
             title={hasFilters ? 'No matching users' : 'No users yet'}
             description={
               hasFilters
@@ -302,17 +301,17 @@ const Users = () => {
           />
         </div>
       ) : (
-        <div className="content-card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+        <div className="panel panel-pad overflow-hidden">
+          <div className="table-wrap">
+            <table className="table">
               <thead>
-                <tr className="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-800">
-                  <th className="px-4 py-3 font-semibold">User</th>
-                  <th className="px-4 py-3 font-semibold">Role</th>
-                  <th className="px-4 py-3 font-semibold hidden lg:table-cell">Wallet</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold hidden md:table-cell">Created</th>
-                  <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                <tr>
+                  <th scope="col">User</th>
+                  <th scope="col">Role</th>
+                  <th scope="col" className="hidden lg:table-cell">Wallet</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" className="hidden md:table-cell">Created</th>
+                  <th scope="col" className="num">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -322,27 +321,26 @@ const Users = () => {
                   return (
                     <tr
                       key={u._id}
-                      className="border-b border-slate-800/50 last:border-0 hover:bg-slate-800/20 transition-colors"
                     >
-                      <td className="px-4 py-3">
+                      <td>
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-400/20 to-cyan-400/10 flex items-center justify-center text-emerald-400 font-semibold text-sm flex-shrink-0">
+                          <div className="w-9 h-9 rounded-full bg-sunken flex items-center justify-center text-secondary font-semibold text-sm flex-shrink-0">
                             {(u.name || '?').charAt(0).toUpperCase()}
                           </div>
                           <div className="min-w-0">
-                            <p className="font-medium text-slate-200 truncate flex items-center gap-1.5">
+                            <p className="font-medium text-fg truncate flex items-center gap-2">
                               {u.name || 'Unnamed'}
                               {self && (
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-400 font-medium">
+                                <span className="text-xs px-2 py-1 rounded-sm bg-sunken text-muted font-medium">
                                   You
                                 </span>
                               )}
                             </p>
-                            <p className="text-xs text-slate-500 truncate">{u.email}</p>
+                            <p className="text-xs text-muted truncate">{u.email}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td>
                         {mutate && !self ? (
                           <div className="relative inline-flex items-center">
                             <select
@@ -350,65 +348,65 @@ const Users = () => {
                               value={u.role}
                               onChange={(e) => requestRoleChange(u, e.target.value)}
                               disabled={roleChanging}
-                              className="appearance-none pl-2.5 pr-7 py-1.5 bg-slate-950 border border-slate-700/60 rounded-md text-xs text-white font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:opacity-50"
+                              className="input pr-6"
                             >
                               {ROLE_OPTIONS.map((r) => (
                                 <option key={r.value} value={r.value}>{r.label}</option>
                               ))}
                             </select>
                             {roleChanging && (
-                              <Loader2 size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 animate-spin pointer-events-none" />
+                              <Loader2 size={14} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted animate-spin pointer-events-none" />
                             )}
                           </div>
                         ) : (
                           <RoleBadge role={u.role} />
                         )}
                       </td>
-                      <td className="px-4 py-3 hidden lg:table-cell">
+                      <td className="hidden lg:table-cell">
                         {u.walletAddress ? (
                           <button
                             type="button"
                             onClick={() => copyWallet(u)}
-                            className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-400 hover:text-slate-200 transition-colors group"
+                            className="inline-flex items-center gap-2 font-mono text-xs text-muted hover:text-fg transition-colors group"
                             title="Copy wallet address"
                           >
                             {shortWallet(u.walletAddress)}
                             {copiedId === u._id ? (
-                              <Check size={12} className="text-emerald-400" />
+                              <Check size={14} className="text-success-text" />
                             ) : (
-                              <Copy size={12} className="opacity-0 group-hover:opacity-100" />
+                              <Copy size={14} className="opacity-0 group-hover:opacity-100" />
                             )}
                           </button>
                         ) : (
-                          <span className="font-mono text-xs text-slate-600">{shortWallet(null)}</span>
+                          <span className="font-mono text-xs text-muted">{shortWallet(null)}</span>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td>
                         {u.isBanned ? (
                           <span
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 text-[11px] font-semibold"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-danger-soft border border-danger-line text-danger-text text-xs font-semibold"
                             title={u.bannedReason || 'Banned'}
                           >
-                            <Ban size={11} /> Banned
+                            <Ban size={14} /> Banned
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-semibold">
-                            <ShieldCheck size={11} /> Active
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-success-soft border border-success-line text-success-text text-xs font-semibold">
+                            <ShieldCheck size={14} /> Active
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3 hidden md:table-cell text-slate-400 text-xs">
+                      <td className="hidden md:table-cell">
                         {formatDate(u.createdAt)}
                       </td>
-                      <td className="px-4 py-3">
+                      <td>
                         {mutate ? (
-                          <div className="flex items-center justify-end gap-1.5">
+                          <div className="flex items-center justify-end gap-2">
                             {u.isBanned ? (
                               <button
                                 type="button"
                                 onClick={() => setUnbanTarget(u)}
                                 disabled={self}
-                                className="px-2.5 py-1.5 text-xs font-medium text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                className="btn btn-ghost btn-sm"
                                 title={self ? 'You cannot unban yourself' : 'Unban user'}
                               >
                                 Unban
@@ -418,24 +416,24 @@ const Users = () => {
                                 type="button"
                                 onClick={() => setBanTarget(u)}
                                 disabled={self}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium text-danger-text hover:text-danger-text hover:bg-danger-soft rounded-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                                 title={self ? 'You cannot ban yourself' : 'Ban user'}
                               >
-                                <Ban size={13} /> Ban
+                                <Ban size={14} /> Ban
                               </button>
                             )}
                             <button
                               type="button"
                               onClick={() => setDeleteTarget(u)}
                               disabled={self}
-                              className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                              className="p-2 text-muted hover:text-danger-text hover:bg-danger-soft rounded-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                               title={self ? 'You cannot deactivate yourself' : 'Deactivate user'}
                             >
-                              <Trash2 size={15} />
+                              <Trash2 size={16} />
                             </button>
                           </div>
                         ) : (
-                          <span className="block text-right text-xs text-slate-600">—</span>
+                          <span className="block text-right text-xs text-muted">—</span>
                         )}
                       </td>
                     </tr>

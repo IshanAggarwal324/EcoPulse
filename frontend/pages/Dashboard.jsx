@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Zap, Sun, Wind, Home, AlertCircle } from 'lucide-react';
+import { Zap, Sun, Wind, Home, RefreshCw } from 'lucide-react';
+import Button from '../components/kit/Button';
+import { Tabs, TabPanel } from '../components/kit/Tabs';
+import { ErrorState } from '../components/kit/States';
 import SectionTitle from '../components/ui/SectionTitle';
 import { useWalletState } from '../context/WalletContext';
 import { analyticsApi, nodesApi, forecastApi, ApiError } from '../utils/api';
@@ -15,9 +18,9 @@ import LiveGridMap from '../components/dashboard/LiveGridMap';
 import PageLoader from '../components/ui/PageLoader';
 
 const SOURCE_ICONS = {
-  solar: <Sun size={20} className="text-yellow-400" />,
-  wind: <Wind size={20} className="text-blue-400" />,
-  home: <Home size={20} className="text-rose-400" />,
+  solar: <Sun size={16} />,
+  wind: <Wind size={16} />,
+  home: <Home size={16} />,
 };
 
 const Dashboard = () => {
@@ -86,9 +89,9 @@ const Dashboard = () => {
       id: node._id,
       name: node.name,
       type: node.nodeType === 'consumer' ? 'Consumption' : 'Generation',
-      status: node.status === 'active' ? 'Optimal' : node.status,
+      status: node.status === 'active' ? 'Active' : node.status,
       output: '—',
-      icon: SOURCE_ICONS[node.sourceType] || <Zap size={20} className="text-emerald-400" />,
+      icon: SOURCE_ICONS[node.sourceType] || <Zap size={16} />,
     })),
     [nodes],
   );
@@ -98,42 +101,39 @@ const Dashboard = () => {
     if (ok) toast.success('Dashboard updated');
   }, [account, loadDashboard, toast]);
 
-  const refreshAction = useMemo(
-    () => (
-      <button
-        type="button"
-        disabled={refreshing}
-        onClick={handleRefresh}
-        className="touch-target px-5 py-3 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 disabled:opacity-60 text-white font-semibold rounded-xl transition-all duration-200 shadow-lg shadow-emerald-500/15"
-      >
-        {refreshing ? 'Refreshing...' : 'Refresh Data'}
-      </button>
-    ),
-    [refreshing, handleRefresh],
+  const refreshAction = (
+    <Button variant="primary" loading={refreshing} onClick={handleRefresh}>
+      <RefreshCw size={16} />
+      Refresh data
+    </Button>
   );
 
   if (loading) {
-    return <PageLoader message="Loading dashboard analytics..." />;
+    return <PageLoader message="Loading dashboard" />;
   }
 
-  return (
-    <div className="space-y-7 sm:space-y-8 pb-4 sm:pb-8">
-      <SectionTitle
-        title="Dashboard Overview"
-        subtitle="Real-time grid summary synced from MongoDB, blockchain, and AI services."
-        action={refreshAction}
-      />
+  const needsAttention = nodes.filter((node) => node.status && node.status !== 'active');
 
-      {error && (
-        <div className="flex items-center gap-3 p-4 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-300 animate-fade-in-up">
-          <AlertCircle size={20} />
-          <p className="text-sm">{error}</p>
+  return (
+    <div className="space-y-6 pb-8">
+      <SectionTitle title="Dashboard" action={refreshAction} />
+
+      {error && <ErrorState title="Could not load the dashboard" message={error} onRetry={handleRefresh} />}
+
+      {needsAttention.length > 0 && (
+        <div role="status" className="notice bg-warning-soft border-warning-line text-warning-text">
+          <p className="min-w-0 break-words">
+            <span className="font-medium">
+              {needsAttention.length} {needsAttention.length === 1 ? 'node needs' : 'nodes need'} attention:
+            </span>{' '}
+            {needsAttention.slice(0, 5).map((node) => `${node.name} (${node.status})`).join(', ')}
+            {needsAttention.length > 5 && ` and ${needsAttention.length - 5} more`}
+          </p>
         </div>
       )}
 
-      <DashboardWalletSection />
-
       <DashboardSummaryCards
+        loaded={!!summary}
         energy={energy}
         nodeStats={nodeStats}
         tradeStats={tradeStats}
@@ -141,31 +141,24 @@ const Dashboard = () => {
         forecastStatus={forecastStatus}
       />
 
-      <div className="flex justify-end">
-        <div role="tablist" className="inline-flex rounded-xl border border-slate-700/40 overflow-hidden text-xs">
-          {[['chart', 'Analytics'], ['map', 'Live Map']].map(([key, label]) => (
-            <button
-              key={key}
-              role="tab"
-              type="button"
-              aria-selected={gridView === key}
-              onClick={() => setGridView(key)}
-              className={`px-4 py-2 font-medium transition-colors ${
-                gridView === key
-                  ? 'bg-emerald-500/15 text-emerald-300'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+      <Tabs
+        value={gridView}
+        onValueChange={setGridView}
+        label="Grid view"
+        items={[{ value: 'chart', label: 'Analytics' }, { value: 'map', label: 'Live map' }]}
+      >
+        <div className="mt-3 grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+          <TabPanel value="chart" className="lg:col-span-2 min-w-0">
+            <LiveGridPanel liveReadings={liveReadings} />
+          </TabPanel>
+          <TabPanel value="map" className="lg:col-span-2 min-w-0">
+            <LiveGridMap />
+          </TabPanel>
+          <DashboardNodePanel nodeStatus={nodeStatus} />
         </div>
-      </div>
+      </Tabs>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {gridView === 'map' ? <LiveGridMap /> : <LiveGridPanel liveReadings={liveReadings} />}
-        <DashboardNodePanel nodeStatus={nodeStatus} />
-      </div>
+      <DashboardWalletSection />
     </div>
   );
 };

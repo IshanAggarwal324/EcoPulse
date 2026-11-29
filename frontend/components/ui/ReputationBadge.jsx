@@ -11,12 +11,12 @@ const Stars = ({ value = 0, size = 12 }) => {
         const fill = rounded >= i ? 1 : rounded >= i - 0.5 ? 0.5 : 0;
         return (
           <span key={i} className="relative inline-block" style={{ width: size, height: size }}>
-            <Star size={size} className="absolute inset-0 text-slate-600" />
+            <Star size={size} className="absolute inset-0 text-line-strong" />
             <span
               className="absolute inset-0 overflow-hidden"
               style={{ width: `${fill * 100}%` }}
             >
-              <Star size={size} className="text-amber-400 fill-amber-400" />
+              <Star size={size} className="text-warning fill-warning" />
             </span>
           </span>
         );
@@ -29,7 +29,7 @@ const ReputationBadge = ({ reputation }) => {
   const count = Number(reputation?.ratingCount) || 0;
   if (!count) {
     return (
-      <span className="text-xs px-2 py-1 bg-slate-700/30 text-slate-500 rounded-lg border border-slate-700/20">
+      <span className="badge badge-neutral">
         Unrated
       </span>
     );
@@ -37,12 +37,12 @@ const ReputationBadge = ({ reputation }) => {
   const avg = Number(reputation.avgScore) || 0;
   return (
     <span
-      className="inline-flex items-center gap-1 text-xs px-2 py-1 bg-amber-500/10 text-amber-300 rounded-lg border border-amber-500/20"
+      className="badge badge-neutral tabular-nums"
       title={`${avg.toFixed(1)} avg from ${count} rating${count === 1 ? '' : 's'}`}
     >
       <span className="font-semibold">{avg.toFixed(1)}</span>
       <Stars value={avg} />
-      <span className="text-amber-400/70">({count})</span>
+      <span className="text-muted">({count})</span>
     </span>
   );
 };

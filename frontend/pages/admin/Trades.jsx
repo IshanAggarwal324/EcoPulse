@@ -9,7 +9,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import SectionTitle from '../../components/ui/SectionTitle';
-import EmptyState from '../../components/ui/EmptyState';
+import { Empty } from '../../components/kit/States';
 import PageLoader from '../../components/ui/PageLoader';
 import Pagination from '../../components/admin/Pagination';
 import RetryCard from '../../components/admin/RetryCard';
@@ -26,7 +26,7 @@ const EVENT_OPTIONS = [
 ];
 
 const WalletCell = ({ address, chainId, copied, onCopy }) => {
-  if (!address) return <span className="text-slate-600 text-xs">—</span>;
+  if (!address) return <span className="text-muted text-xs">—</span>;
   const explorer = explorerAddressUrl(chainId, address);
   return (
     <div className="flex items-center gap-1">
@@ -35,21 +35,21 @@ const WalletCell = ({ address, chainId, copied, onCopy }) => {
           href={explorer}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-mono text-xs text-blue-400 hover:text-blue-300 transition-colors"
+          className="font-mono text-xs text-info-text hover:text-info-text transition-colors"
           title={address}
         >
           {shortWallet(address)}
         </a>
       ) : (
-        <span className="font-mono text-xs text-slate-400" title={address}>{shortWallet(address)}</span>
+        <span className="font-mono text-xs text-muted" title={address}>{shortWallet(address)}</span>
       )}
       <button
         type="button"
         onClick={() => onCopy(address, address)}
-        className="text-slate-500 hover:text-slate-300 transition-colors"
+        className="text-muted hover:text-secondary transition-colors"
         title="Copy address"
       >
-        {copied === address ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
+        {copied === address ? <Check size={14} className="text-success-text" /> : <Copy size={14} />}
       </button>
     </div>
   );
@@ -125,38 +125,37 @@ const Trades = () => {
     setWalletInput('');
     setPage(1);
   };
-  const selectClass =
-    'px-3 py-2.5 bg-slate-950 border border-slate-700/60 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40';
+  const selectClass = 'input w-auto';
   const meta = data.meta || {};
 
   return (
-    <div className="page-section w-full">
+    <div className="space-y-6 pb-8 w-full">
       <SectionTitle
         title="Trades"
         subtitle="On-chain energy trade history"
         action={
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/60 border border-slate-700/40 text-slate-400 text-xs font-medium">
+          <span className="inline-flex items-center gap-2 px-3 py-2 rounded-sm bg-sunken border border-line text-muted text-xs font-medium">
             <ArrowRightLeft size={14} />
             {meta.total ?? 0} total
           </span>
         }
       />
 
-      <p className="text-xs text-amber-300/80 -mt-2 mb-4">
+      <p className="text-xs text-warning-text -mt-2 mb-4">
         Always verify a wallet address before sending funds — clipboard malware can silently swap copied addresses.
       </p>
 
-      <div className="content-card mb-4">
+      <div className="panel panel-pad mb-4">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
             <input
               type="text"
               aria-label="Filter by wallet address"
               value={walletInput}
               onChange={(e) => setWalletInput(e.target.value)}
               placeholder="Filter by wallet address (seller or buyer)…"
-              className="w-full pl-9 pr-3 py-2.5 bg-slate-950 border border-slate-700/60 rounded-lg text-sm text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 font-mono"
+              className="input w-full font-mono pl-8"
             />
           </div>
           <select aria-label="Filter by event type" value={eventFilter} onChange={(e) => { setEventFilter(e.target.value); setPage(1); }} className={selectClass}>
@@ -167,7 +166,7 @@ const Trades = () => {
             <button
               type="button"
               onClick={clearFilters}
-              className="px-3 py-2.5 text-sm font-medium text-slate-400 hover:text-white border border-slate-700/60 rounded-lg hover:bg-slate-800 transition-colors"
+              className="btn btn-secondary"
             >
               Clear
             </button>
@@ -176,7 +175,7 @@ const Trades = () => {
       </div>
 
       {error && data.trades.length > 0 && (
-        <div className="flex items-center gap-2 p-3 rounded-xl mb-4 bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm">
+        <div className="flex items-center gap-2 p-3 rounded-md mb-4 bg-danger-soft border border-danger-line text-danger-text text-sm">
           <AlertCircle size={16} className="flex-shrink-0" />
           {error}
         </div>
@@ -187,77 +186,76 @@ const Trades = () => {
       ) : data.trades.length === 0 && error ? (
         <RetryCard message={error} onRetry={refresh} />
       ) : data.trades.length === 0 ? (
-        <div className="content-card">
-          <EmptyState
-            illustration="trading"
+        <div className="panel panel-pad">
+          <Empty
             title={hasFilters ? 'No matching trades' : 'No trades yet'}
             description={hasFilters ? 'Try adjusting your filters.' : 'Indexed blockchain trades will appear here.'}
           />
         </div>
       ) : (
-        <div className="content-card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+        <div className="panel panel-pad overflow-hidden">
+          <div className="table-wrap">
+            <table className="table">
               <thead>
-                <tr className="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-800">
-                  <th className="px-4 py-3 font-semibold">Event</th>
-                  <th className="px-4 py-3 font-semibold">Listing</th>
-                  <th className="px-4 py-3 font-semibold">Seller</th>
-                  <th className="px-4 py-3 font-semibold">Buyer</th>
-                  <th className="px-4 py-3 font-semibold hidden md:table-cell">Amount / Price</th>
-                  <th className="px-4 py-3 font-semibold">Tx Hash</th>
-                  <th className="px-4 py-3 font-semibold hidden lg:table-cell">Time</th>
+                <tr>
+                  <th scope="col">Event</th>
+                  <th scope="col">Listing</th>
+                  <th scope="col">Seller</th>
+                  <th scope="col">Buyer</th>
+                  <th scope="col" className="hidden md:table-cell">Amount / Price</th>
+                  <th scope="col">Tx Hash</th>
+                  <th scope="col" className="hidden lg:table-cell">Time</th>
                 </tr>
               </thead>
               <tbody>
                 {data.trades.map((t) => {
                   const txUrl = explorerTxUrl(t.chainId, t.txHash);
                   return (
-                    <tr key={`${t.txHash}-${t.logIndex}`} className="border-b border-slate-800/50 last:border-0 hover:bg-slate-800/20 transition-colors">
-                      <td className="px-4 py-3"><StatusPill value={t.eventType} /></td>
-                      <td className="px-4 py-3 text-slate-300 font-mono text-xs">#{t.listingId}</td>
-                      <td className="px-4 py-3"><WalletCell address={t.seller} chainId={t.chainId} copied={copied} onCopy={copyText} /></td>
-                      <td className="px-4 py-3">
+                    <tr key={`${t.txHash}-${t.logIndex}`}>
+                      <td><StatusPill value={t.eventType} /></td>
+                      <td className="font-mono">#{t.listingId}</td>
+                      <td><WalletCell address={t.seller} chainId={t.chainId} copied={copied} onCopy={copyText} /></td>
+                      <td>
                         {t.buyer ? (
-                          <div className="flex items-center gap-1.5">
-                            <ArrowRight size={11} className="text-slate-600" />
+                          <div className="flex items-center gap-2">
+                            <ArrowRight size={14} className="text-muted" />
                             <WalletCell address={t.buyer} chainId={t.chainId} copied={copied} onCopy={copyText} />
                           </div>
                         ) : (
-                          <span className="text-slate-600 text-xs">—</span>
+                          <span className="text-muted text-xs">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 hidden md:table-cell">
-                        <p className="text-slate-200 text-xs font-medium">{Number(t.energyAmount || 0).toLocaleString()} kWh</p>
-                        <p className="text-slate-500 text-xs">{Number(t.price || 0).toLocaleString()} ETH</p>
+                      <td className="hidden md:table-cell">
+                        <p className="text-fg text-xs font-medium">{Number(t.energyAmount || 0).toLocaleString()} kWh</p>
+                        <p className="text-muted text-xs">{Number(t.price || 0).toLocaleString()} ETH</p>
                       </td>
-                      <td className="px-4 py-3">
+                      <td>
                         <div className="flex items-center gap-1">
                           {txUrl ? (
                             <a
                               href={txUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-mono text-xs text-blue-400 hover:text-blue-300 transition-colors"
+                              className="inline-flex items-center gap-1 font-mono text-xs text-info-text hover:text-info-text transition-colors"
                               title={t.txHash}
                             >
                               {shortWallet(t.txHash)}
-                              <ExternalLink size={11} />
+                              <ExternalLink size={14} />
                             </a>
                           ) : (
-                            <span className="font-mono text-xs text-slate-400" title={t.txHash}>{shortWallet(t.txHash)}</span>
+                            <span className="font-mono text-xs text-muted" title={t.txHash}>{shortWallet(t.txHash)}</span>
                           )}
                           <button
                             type="button"
                             onClick={() => copyText(t.txHash, t.txHash)}
-                            className="text-slate-500 hover:text-slate-300 transition-colors"
+                            className="text-muted hover:text-secondary transition-colors"
                             title="Copy tx hash"
                           >
-                            {copied === t.txHash ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
+                            {copied === t.txHash ? <Check size={14} className="text-success-text" /> : <Copy size={14} />}
                           </button>
                         </div>
                       </td>
-                      <td className="px-4 py-3 hidden lg:table-cell text-slate-400 text-xs" title={t.blockTimestamp || undefined}>
+                      <td className="hidden lg:table-cell" title={t.blockTimestamp || undefined}>
                         {formatDateTime(t.blockTimestamp)}
                       </td>
                     </tr>

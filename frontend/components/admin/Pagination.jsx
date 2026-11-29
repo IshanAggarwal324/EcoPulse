@@ -7,31 +7,30 @@ const Pagination = memo(function Pagination({ page, pages, total, onChange, load
   const safePage = page || 1;
 
   return (
-    <div className="flex items-center justify-between px-4 py-3 border-t border-slate-800">
+    <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-line">
       <button
         type="button"
         onClick={() => onChange(Math.max(1, safePage - 1))}
         disabled={safePage <= 1 || loading}
-        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-300 border border-slate-700/60 rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        className="btn btn-secondary btn-sm"
       >
-        <ChevronLeft size={14} /> Prev
+        <ChevronLeft size={16} /> Prev
       </button>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-muted tabular-nums text-center">
         {total != null && (
           <>
-            <span className="text-slate-300 font-medium">{total}</span> {total === 1 ? 'item' : 'items'} ·{' '}
+            {total} {total === 1 ? 'item' : 'items'},{' '}
           </>
         )}
-        Page <span className="text-slate-300 font-medium">{safePage}</span> of{' '}
-        <span className="text-slate-300 font-medium">{pages}</span>
+        page {safePage} of {pages}
       </p>
       <button
         type="button"
         onClick={() => onChange(Math.min(pages, safePage + 1))}
         disabled={safePage >= pages || loading}
-        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-300 border border-slate-700/60 rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        className="btn btn-secondary btn-sm"
       >
-        Next <ChevronRight size={14} />
+        Next <ChevronRight size={16} />
       </button>
     </div>
   );

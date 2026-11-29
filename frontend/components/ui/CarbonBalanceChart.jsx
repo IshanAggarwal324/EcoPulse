@@ -10,7 +10,8 @@ import {
   Tooltip,
   Legend,
 } from 'recharts';
-import { Coins } from 'lucide-react';
+import { CHART, axisProps, gridProps, legendProps } from '../kit/chart';
+import { Empty } from '../kit/States';
 
 const formatDay = (dateStr) => {
   if (!dateStr || dateStr === 'unknown') return '—';
@@ -34,70 +35,31 @@ const CarbonBalanceChart = ({ walletHistory = [], platformVolume = [], mode = 'w
 
   if (isEmpty) {
     return (
-      <div className="h-56 flex flex-col items-center justify-center text-slate-500 gap-2">
-        <Coins size={28} className="text-slate-600" />
-        <p className="text-sm">No balance activity in this period</p>
+      <div className="h-56 flex items-center justify-center">
+        <Empty title="No balance activity in this period" />
       </div>
     );
   }
 
+  const tooltipStyle = {
+    contentStyle: { backgroundColor: 'var(--raised)', border: '1px solid var(--line)', borderRadius: 6, color: 'var(--fg)', fontSize: 12 },
+    labelStyle: { color: 'var(--muted)' },
+    isAnimationActive: false,
+  };
+
   if (mode === 'platform') {
     return (
-      <div className="h-64 sm:h-72">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={platformData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
-            <XAxis dataKey="label" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
-            <YAxis
-              yAxisId="left"
-              stroke="#94a3b8"
-              fontSize={11}
-              tickLine={false}
-              axisLine={false}
-              width={48}
-            />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: 'rgba(15, 23, 42, 0.95)',
-                border: '1px solid rgba(51, 65, 85, 0.5)',
-                borderRadius: '0.75rem',
-                color: '#f8fafc',
-                fontSize: '12px',
-                backdropFilter: 'blur(20px)',
-                boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
-              }}
-              formatter={(value, name) => [
-                name === 'Trade count' ? value : `${Number(value).toFixed(2)} CC`,
-                name,
-              ]}
-            />
-            <Legend wrapperStyle={{ fontSize: '12px' }} />
-            <Bar
-              yAxisId="left"
-              dataKey="volume"
-              name="CC volume"
-              fill="#10b981"
-              fillOpacity={0.7}
-              radius={[4, 4, 0, 0]}
-            />
-            <Line
-              yAxisId="right"
-              type="monotone"
-              dataKey="tradeCount"
-              name="Trade count"
-              stroke="#a78bfa"
-              strokeWidth={2}
-              dot={{ r: 2 }}
-            />
-            <YAxis
-              yAxisId="right"
-              orientation="right"
-              stroke="#cbd5e1"
-              fontSize={11}
-              tickLine={false}
-              axisLine={false}
-              allowDecimals={false}
-            />
+      <div className="h-64 sm:h-72 min-w-0">
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 1, height: 1 }}>
+          <ComposedChart data={platformData} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+            <CartesianGrid {...gridProps} />
+            <XAxis dataKey="label" {...axisProps} minTickGap={16} />
+            <YAxis yAxisId="left" {...axisProps} width={56} unit=" CC" />
+            <YAxis yAxisId="right" orientation="right" {...axisProps} width={32} allowDecimals={false} />
+            <Tooltip {...tooltipStyle} formatter={(value, name) => [name === 'Trade count' ? value : `${Number(value).toFixed(2)} CC`, name]} />
+            <Legend {...legendProps} />
+            <Bar yAxisId="left" dataKey="volume" name="CC volume" fill={CHART.primary} isAnimationActive={false} />
+            <Line yAxisId="right" type="monotone" dataKey="tradeCount" name="Trade count" stroke={CHART.neutral} strokeWidth={1.5} strokeDasharray="5 3" dot={false} isAnimationActive={false} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -105,36 +67,17 @@ const CarbonBalanceChart = ({ walletHistory = [], platformVolume = [], mode = 'w
   }
 
   return (
-    <div className="h-64 sm:h-72">
-      <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={walletData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
-          <XAxis dataKey="label" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
-          <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} width={48} />
-          <Tooltip
-            contentStyle={{
-              backgroundColor: 'rgba(15, 23, 42, 0.95)',
-              border: '1px solid rgba(51, 65, 85, 0.5)',
-              borderRadius: '0.75rem',
-              color: '#f8fafc',
-              fontSize: '12px',
-              backdropFilter: 'blur(20px)',
-              boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
-            }}
-            formatter={(value) => [`${Number(value).toFixed(2)} CC`, '']}
-            labelFormatter={(label) => label}
-          />
-          <Legend wrapperStyle={{ fontSize: '12px' }} />
-          <Bar dataKey="received" name="Received" fill="#10b981" fillOpacity={0.75} radius={[4, 4, 0, 0]} />
-          <Bar dataKey="spent" name="Spent" fill="#f43f5e" fillOpacity={0.75} radius={[4, 4, 0, 0]} />
-          <Line
-            type="monotone"
-            dataKey="cumulativeNet"
-            name="Cumulative net"
-            stroke="#a78bfa"
-            strokeWidth={2.5}
-            dot={{ r: 2 }}
-          />
+    <div className="h-64 sm:h-72 min-w-0">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 1, height: 1 }}>
+        <ComposedChart data={walletData} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+          <CartesianGrid {...gridProps} />
+          <XAxis dataKey="label" {...axisProps} minTickGap={16} />
+          <YAxis {...axisProps} width={56} unit=" CC" />
+          <Tooltip {...tooltipStyle} formatter={(value, name) => [`${Number(value).toFixed(2)} CC`, name]} />
+          <Legend {...legendProps} />
+          <Bar dataKey="received" name="Received" fill={CHART.primary} isAnimationActive={false} />
+          <Bar dataKey="spent" name="Spent" fill={CHART.faint} isAnimationActive={false} />
+          <Line type="monotone" dataKey="cumulativeNet" name="Cumulative net" stroke={CHART.neutral} strokeWidth={1.5} strokeDasharray="5 3" dot={false} isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>
