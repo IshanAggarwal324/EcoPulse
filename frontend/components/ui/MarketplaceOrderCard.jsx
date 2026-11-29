@@ -32,7 +32,14 @@ const MarketplaceOrderCard = ({
             <span className="text-xs px-2 py-1 bg-emerald-500/10 text-emerald-400 rounded-lg font-medium border border-emerald-500/20">
               Order #{order.listingId}
             </span>
-            {order.inEscrow ? (
+            {order.escrowCompleted ? (
+              <span
+                className="text-xs px-2 py-1 bg-emerald-500/15 text-emerald-300 rounded-lg font-medium border border-emerald-500/30"
+                title="The buyer released the escrow and the seller was paid"
+              >
+                Completed
+              </span>
+            ) : order.inEscrow ? (
               <span
                 className="text-xs px-2 py-1 bg-amber-500/10 text-amber-300 rounded-lg font-medium border border-amber-500/20"
                 title="A buyer has locked funds in escrow for this order"
@@ -76,14 +83,25 @@ const MarketplaceOrderCard = ({
           </div>
 
           {isOwner ? (
-            <button
-              type="button"
-              onClick={() => onCancel(order.listingId)}
-              disabled={loading || !isCorrectNetwork}
-              className="touch-target bg-amber-600/80 hover:bg-amber-500/80 disabled:bg-slate-700/50 text-white px-4 py-2.5 rounded-xl font-medium transition-all duration-200 w-full sm:w-auto"
-            >
-              Cancel order
-            </button>
+            <div className="flex flex-col items-end gap-2 w-full sm:w-auto">
+              {order.escrowCompleted && (
+                <p className="text-xs text-emerald-300/90 max-w-[13rem] text-right">
+                  Paid through escrow. Close this listing so it leaves the marketplace.
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => onCancel(order.listingId)}
+                disabled={loading || !isCorrectNetwork}
+                className="touch-target bg-amber-600/80 hover:bg-amber-500/80 disabled:bg-slate-700/50 text-white px-4 py-2.5 rounded-xl font-medium transition-all duration-200 w-full sm:w-auto"
+              >
+                {order.escrowCompleted ? 'Close listing' : 'Cancel order'}
+              </button>
+            </div>
+          ) : order.escrowCompleted ? (
+            <p className="text-xs text-emerald-300/90 max-w-[11rem] text-right">
+              This order was sold through escrow.
+            </p>
           ) : order.inEscrow ? (
             <p className="text-xs text-amber-300/90 max-w-[11rem] text-right">
               A buyer has funds locked in escrow for this order.

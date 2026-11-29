@@ -229,4 +229,44 @@ describe('MarketplaceOrderCard with an open escrow', () => {
     );
     expect(screen.getByRole('button', { name: /cancel order/i })).toBeInTheDocument();
   });
+
+  const completed = { ...order, inEscrow: false, escrowCompleted: true, escrowState: 'released' };
+
+  test('a completed order shows "Completed", not "Active", and nobody else can buy it', () => {
+    render(
+      <MarketplaceOrderCard
+        order={completed}
+        account={BUYER}
+        loading={false}
+        isCorrectNetwork
+        onPurchase={vi.fn()}
+        onPurchaseEscrow={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Completed')).toBeInTheDocument();
+    expect(screen.queryByText('Active')).not.toBeInTheDocument();
+    expect(screen.queryByText('In escrow')).not.toBeInTheDocument();
+    expect(screen.getByText(/sold through escrow/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /buy now|buy via escrow/i })).not.toBeInTheDocument();
+  });
+
+  test('the seller of a completed order is asked to close the listing', async () => {
+    const onCancel = vi.fn();
+    render(
+      <MarketplaceOrderCard
+        order={completed}
+        account={SELLER}
+        loading={false}
+        isCorrectNetwork
+        onPurchase={vi.fn()}
+        onPurchaseEscrow={vi.fn()}
+        onCancel={onCancel}
+      />,
+    );
+    expect(screen.getByText(/paid through escrow/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /cancel order/i })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /close listing/i }));
+    expect(onCancel).toHaveBeenCalledWith(7);
+  });
 });

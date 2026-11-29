@@ -224,3 +224,85 @@ test('refreshOpenEscrows keeps terminal rows untouched and falls back to stored 
   const out = await escrowService.refreshOpenEscrows(rows);
   assert.deepEqual(out.map((r) => [r.escrowId, r.state]), [[0, 'refunded'], [1, 'funded']]);
 });
+
+/* ---- completed sales: released escrow marks the listing "Completed" ---- */
+
+test('a released escrow marks the order completed, not "in escrow"; refunded/unmatched do not', () => {
+  const orders = [
+    { listingId: 1, seller: '0xSellerA', price: 10 },
+    { listingId: 2, seller: '0xSellerB', price: 5 },
+    { listingId: 3, seller: '0xSellerC', price: 7 },
+  ];
+  const flagged = applyEscrowFlags(orders, [
+    { listingId: 1, state: 'released', seller: '0xsellera', amountEther: '10.0' },
+    { listingId: 2, state: 'funded', seller: '0xsellerb', amountEther: '5.0' },
+    // A completed escrow naming a different seller must not complete someone else's order.
+    { listingId: 3, state: 'released', seller: '0xsomeoneelse', amountEther: '7.0' },
+  ]);
+  assert.deepEqual(
+    flagged.map((o) => [o.listingId, o.inEscrow, o.escrowCompleted, o.escrowState]),
+    [[1, false, true, 'released'], [2, true, false, 'funded'], [3, false, false, null]],
+  );
+});
+
+test('a completed sale wins over a later open escrow on the same listing', () => {
+  const [order] = applyEscrowFlags([{ listingId: 4, seller: '0xS', price: 3 }], [
+    { listingId: 4, state: 'funded', seller: '0xs', amountEther: '3' },
+    { listingId: 4, state: 'released', seller: '0xs', amountEther: '3' },
+  ]);
+  assert.equal(order.escrowCompleted, true);
+  assert.equal(order.inEscrow, false);
+});
+
+test('getActiveOrders: completed listings stay visible but are excluded from the availability totals', async () => {
+  const { getActiveOrders } = require('../services/marketplaceService');
+  const { invalidateActiveListingsCache } = require('../services/listingCache');
+  const Reputation = require('../models/Reputation');
+
+  const saved = {
+    listings: BlockchainService.getActiveListings,
+    escrowFind: Escrow.find,
+    repFind: Reputation.find,
+    addr: process.env.ENERGY_ESCROW_ADDRESS,
+  };
+  process.env.ENERGY_ESCROW_ADDRESS = ESCROW_ADDR;
+  invalidateActiveListingsCache();
+  BlockchainService.getActiveListings = async () => [
+    { id: 1, seller: '0xSellerA', energyAmount: 10, price: '10', createdAt: 1700000000 },
+    { id: 2, seller: '0xSellerB', energyAmount: 20, price: '20', createdAt: 1700000100 },
+    { id: 3, seller: '0xSellerC', energyAmount: 30, price: '30', createdAt: 1700000200 },
+  ];
+  Escrow.find = () => ({
+    select: () => ({
+      lean: async () => [
+        { listingId: 1, state: 'released', seller: '0xsellera', amountEther: '10' },
+        { listingId: 2, state: 'funded', seller: '0xsellerb', amountEther: '20' },
+      ],
+    }),
+  });
+  Reputation.find = () => ({ select: () => ({ lean: async () => [] }) });
+
+  try {
+    const all = await getActiveOrders({ limit: 50 });
+    assert.equal(all.orders.length, 3, 'completed order stays in the list so the seller can close it');
+    const byId = Object.fromEntries(all.orders.map((o) => [o.listingId, o]));
+    assert.equal(byId[1].escrowCompleted, true);
+    assert.equal(byId[2].inEscrow, true);
+    assert.equal(byId[3].inEscrow, false);
+    // Only orders that can still be bought count: #2 (in escrow, not yet sold) and #3.
+    assert.equal(all.summary.totalActive, 2);
+    assert.equal(all.summary.totalEnergy, 50);
+    assert.equal(all.summary.totalVolumeCc, 50);
+
+    const internal = await getActiveOrders({ limit: 50, includeCompleted: false });
+    assert.deepEqual(internal.orders.map((o) => o.listingId).sort(), [2, 3]);
+    assert.equal(internal.pagination.total, 2);
+  } finally {
+    BlockchainService.getActiveListings = saved.listings;
+    Escrow.find = saved.escrowFind;
+    Reputation.find = saved.repFind;
+    if (saved.addr === undefined) delete process.env.ENERGY_ESCROW_ADDRESS;
+    else process.env.ENERGY_ESCROW_ADDRESS = saved.addr;
+    invalidateActiveListingsCache();
+  }
+});

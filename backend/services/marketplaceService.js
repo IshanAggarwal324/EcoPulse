@@ -8,15 +8,24 @@ const Escrow = require('../models/Escrow');
 
 // Escrow states that still hold funds and so reserve a listing in the UI.
 const OPEN_ESCROW_STATES = ['funded', 'delivered', 'disputed'];
+// Funds were paid to the seller (also a dispute ruled "release" or "split"): the
+// sale is done. A refunded escrow is not here on purpose: the listing is
+// available again.
+const COMPLETED_ESCROW_STATES = ['released'];
 
 /**
- * Pure: mark orders whose listing has an open escrow. The EnergyTrading
- * contract does not know about escrows, so without this flag a listing with
- * funds locked in escrow would still look available to everyone.
+ * Pure: mark orders that have an escrow. The EnergyTrading contract does not
+ * know about escrows, so without this the order book would show a listing as
+ * available while its funds are locked, and still "Active" after the seller was
+ * paid. Adds:
+ *   inEscrow        funds are locked right now (funded / delivered / disputed)
+ *   escrowCompleted the seller was paid through escrow (released)
+ *   escrowState     the matching escrow's state, or null
  *
  * The escrow contract accepts any listing id from anyone, so an escrow only
  * counts when it names this order's real seller and locks at least the full
  * price. Otherwise a stray or hostile escrow could hide someone else's order.
+ * If a listing has both a completed and an open escrow, the completed sale wins.
  */
 const applyEscrowFlags = (orders, escrowRows) => {
   const rowsByListing = new Map();
@@ -29,19 +38,27 @@ const applyEscrowFlags = (orders, escrowRows) => {
   return orders.map((order) => {
     const seller = String(order.seller || '').toLowerCase();
     const price = Number(order.price) || 0;
-    const match = (rowsByListing.get(Number(order.listingId)) || []).find(
+    const matches = (rowsByListing.get(Number(order.listingId)) || []).filter(
       (row) =>
         String(row.seller || '').toLowerCase() === seller &&
         Number(row.amountEther) + 1e-9 >= price,
     );
-    return { ...order, inEscrow: Boolean(match), escrowState: match ? match.state : null };
+    const completed = matches.find((row) => COMPLETED_ESCROW_STATES.includes(row.state));
+    const open = matches.find((row) => OPEN_ESCROW_STATES.includes(row.state));
+    const match = completed || open || null;
+    return {
+      ...order,
+      inEscrow: !completed && Boolean(open),
+      escrowCompleted: Boolean(completed),
+      escrowState: match ? match.state : null,
+    };
   });
 };
 
 /**
- * Attach `inEscrow` / `escrowState` to orders. Scoped to the current escrow
- * contract (listing ids restart on redeploy). Degrades to "not in escrow" if the
- * lookup fails: a database hiccup must never hide the order book.
+ * Attach the escrow flags to orders. Scoped to the current escrow contract
+ * (listing ids restart on redeploy). Degrades to "no escrow" if the lookup
+ * fails: a database hiccup must never hide the order book.
  */
 const attachEscrowStatus = async (orders) => {
   const escrowAddress = String(process.env.ENERGY_ESCROW_ADDRESS || '').trim().toLowerCase();
@@ -50,7 +67,7 @@ const attachEscrowStatus = async (orders) => {
     const rows = await Escrow.find({
       contractAddress: escrowAddress,
       listingId: { $in: orders.map((order) => Number(order.listingId)) },
-      state: { $in: OPEN_ESCROW_STATES },
+      state: { $in: [...OPEN_ESCROW_STATES, ...COMPLETED_ESCROW_STATES] },
     })
       .select('listingId state seller amountEther')
       .lean();
@@ -59,7 +76,6 @@ const attachEscrowStatus = async (orders) => {
     return applyEscrowFlags(orders, []);
   }
 };
-
 // Order-book depth config (Sub-module 6.1). Defaults keep the ladder compact;
 // the cap prevents a client from forcing an O(n*buckets) blowup.
 const DEFAULT_DEPTH_BUCKETS = parseInt(process.env.ORDERBOOK_DEPTH_BUCKETS || '20', 10);
@@ -143,6 +159,9 @@ const getActiveOrders = async ({
   maxPrice = null,
   page = 1,
   limit = 50,
+  // The orders list shows sold-through-escrow listings as "Completed"; internal callers
+  // (depth, order book, pricing) pass false so a sold listing is never counted as supply.
+  includeCompleted = true,
 } = {}) => {
   const listings = await getCachedActiveListings(() => BlockchainService.getActiveListings());
   const normalizedSeller = seller ? String(seller).toLowerCase() : null;
@@ -163,22 +182,27 @@ const getActiveOrders = async ({
 
   orders = sortOrders(orders, sort);
 
+  // Flag every order (one query for the whole book) so totals and paging agree.
+  const flagged = await attachEscrowStatus(orders);
+  const available = flagged.filter((o) => !o.escrowCompleted);
+  orders = includeCompleted ? flagged : available;
+
   const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 100);
   const safePage = Math.max(Number(page) || 1, 1);
   const skip = (safePage - 1) * safeLimit;
   const paginated = orders.slice(skip, skip + safeLimit);
   const ordersWithReputation = await attachReputationSnapshots(paginated);
-  const ordersWithEscrow = await attachEscrowStatus(ordersWithReputation);
 
   return {
-    orders: ordersWithEscrow,
+    orders: ordersWithReputation,
+    // Totals describe what can still be bought: sold-through-escrow listings are excluded.
     summary: {
-      totalActive: orders.length,
-      totalEnergy: orders.reduce((sum, o) => sum + o.energyAmount, 0),
-      totalVolumeCc: orders.reduce((sum, o) => sum + o.price, 0),
+      totalActive: available.length,
+      totalEnergy: available.reduce((sum, o) => sum + o.energyAmount, 0),
+      totalVolumeCc: available.reduce((sum, o) => sum + o.price, 0),
       avgUnitPrice:
-        orders.length > 0
-          ? orders.reduce((sum, o) => sum + o.unitPrice, 0) / orders.length
+        available.length > 0
+          ? available.reduce((sum, o) => sum + o.unitPrice, 0) / available.length
           : 0,
     },
     pagination: {
@@ -206,7 +230,7 @@ const getMarketDepth = async ({ seller = null } = {}) => {
   let summary = null;
   let orders = null;
   try {
-    ({ summary, orders } = await getActiveOrders({ seller, limit: 100 }));
+    ({ summary, orders } = await getActiveOrders({ seller, limit: 100, includeCompleted: false }));
   } catch {
     // Chain/RPC outage: degrade to a zero-depth snapshot so the pricing engine's
     // feedback loop never throws (defense in depth; the engine also wraps this).
@@ -443,7 +467,7 @@ const getOrderBook = async ({ seller = null, buckets = DEFAULT_DEPTH_BUCKETS } =
   let orders = [];
   let summary = null;
   try {
-    ({ orders, summary } = await getActiveOrders({ seller, limit: 100 }));
+    ({ orders, summary } = await getActiveOrders({ seller, limit: 100, includeCompleted: false }));
   } catch {
     // Chain/RPC outage: degrade to an empty asks side rather than 500-ing a
     // hot read endpoint (defense in depth; matches getMarketDepth behavior).
@@ -475,7 +499,7 @@ const getOrderBookDepth = async ({ seller = null, buckets = DEFAULT_DEPTH_BUCKET
   return getCachedDepth(cacheKey, async () => {
     let orders = [];
     try {
-      ({ orders } = await getActiveOrders({ seller, limit: 100 }));
+      ({ orders } = await getActiveOrders({ seller, limit: 100, includeCompleted: false }));
     } catch {
       orders = [];
     }
