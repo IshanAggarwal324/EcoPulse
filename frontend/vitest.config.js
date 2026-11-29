@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 
 // Scoped to frontend/**/__tests__/** per task 0 of the
 // email-verification-banner-sync bugfix spec. This is a standalone Vitest
@@ -9,6 +10,10 @@ import react from '@vitejs/plugin-react';
 // script, which continues to run hooks/__tests__/settlementSocket.test.js.
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    // Some pages import ethers, which is installed with the app in ../ecopulse.
+    alias: { ethers: fileURLToPath(new URL('../ecopulse/node_modules/ethers', import.meta.url)) },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.js'],
