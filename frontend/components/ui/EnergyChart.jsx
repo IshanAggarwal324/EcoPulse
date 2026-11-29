@@ -1,6 +1,7 @@
 import React, { memo, useMemo } from 'react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { Zap } from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { Empty } from '../kit/States';
+import { CHART, axisProps, gridProps, ChartTooltip } from '../kit/chart';
 
 function buildChartData(data) {
   return [...data].reverse().map((d) => {
@@ -16,87 +17,29 @@ function buildChartData(data) {
   });
 }
 
-const CustomTooltip = ({ active, payload, label }) => {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="bg-slate-900/95 backdrop-blur-xl border border-slate-700/50 rounded-xl p-3 shadow-xl shadow-black/30">
-      <p className="text-[11px] text-slate-500 mb-2">{label}</p>
-      {payload.map((entry) => (
-        <div key={entry.name} className="flex items-center gap-2 text-sm">
-          <div className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
-          <span className="text-slate-400">{entry.name}:</span>
-          <span className="font-semibold text-white">{entry.value} kW</span>
-        </div>
-      ))}
-    </div>
-  );
-};
-
 const EnergyChart = memo(function EnergyChart({ data }) {
   const chartData = useMemo(() => (data?.length ? buildChartData(data) : []), [data]);
 
   if (!chartData.length) {
     return (
-      <div className="w-full h-[220px] sm:h-[280px] lg:h-[300px] flex items-center justify-center text-slate-500 flex-col gap-2">
-        <Zap className="animate-pulse text-slate-700" size={32} />
-        <p className="text-sm text-center px-4">Waiting for live node data...</p>
+      <div className="w-full h-64 flex items-center justify-center">
+        <Empty title="No chart data yet" description="The chart fills in as node readings arrive." />
       </div>
     );
   }
 
   return (
-    <div className="w-full h-[220px] sm:h-[280px] lg:h-[300px] min-w-0">
+    <div className="w-full h-64 lg:h-72 min-w-0">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={chartData} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
-          <defs>
-            <linearGradient id="colorGenerated" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#10b981" stopOpacity={0.25} />
-              <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-            </linearGradient>
-            <linearGradient id="colorConsumed" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.2} />
-              <stop offset="95%" stopColor="#f43f5e" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(51,65,85,0.4)" vertical={false} />
-          <XAxis
-            dataKey="name"
-            stroke="#475569"
-            fontSize={10}
-            tickLine={false}
-            axisLine={false}
-            interval="preserveStartEnd"
-          />
-          <YAxis
-            stroke="#475569"
-            fontSize={10}
-            tickLine={false}
-            axisLine={false}
-            width={40}
-            tickFormatter={(value) => `${value}`}
-          />
-          <Tooltip content={<CustomTooltip />} />
-          <Area
-            type="monotone"
-            dataKey="generated"
-            name="Generated"
-            stroke="#10b981"
-            strokeWidth={2.5}
-            fillOpacity={1}
-            fill="url(#colorGenerated)"
-            isAnimationActive={false}
-          />
-          <Area
-            type="monotone"
-            dataKey="consumed"
-            name="Consumed"
-            stroke="#f43f5e"
-            strokeWidth={2}
-            fillOpacity={1}
-            fill="url(#colorConsumed)"
-            isAnimationActive={false}
-          />
-        </AreaChart>
+        <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid {...gridProps} />
+          <XAxis dataKey="name" {...axisProps} interval="preserveStartEnd" minTickGap={24} />
+          <YAxis {...axisProps} width={48} unit=" kW" />
+          <Tooltip content={<ChartTooltip unit="kW" />} isAnimationActive={false} />
+          <Legend iconType="plainline" wrapperStyle={{ fontSize: 12 }} />
+          <Line type="monotone" dataKey="generated" name="Generated" stroke={CHART.primary} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+          <Line type="monotone" dataKey="consumed" name="Consumed" stroke={CHART.neutral} strokeWidth={1.5} strokeDasharray="5 3" dot={false} isAnimationActive={false} />
+        </LineChart>
       </ResponsiveContainer>
     </div>
   );

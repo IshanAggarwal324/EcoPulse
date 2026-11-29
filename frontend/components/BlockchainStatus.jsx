@@ -61,45 +61,39 @@ const BlockchainStatus = memo(function BlockchainStatus() {
   }, [account, chainId]);
 
   return (
-    <div className="glass-card rounded-2xl p-5 sm:p-6 card-hover-glow glow-emerald flex flex-col justify-center h-full">
-      <h3 className="text-lg sm:text-xl font-bold text-white mb-4">Network Status</h3>
+    <section className="panel panel-pad">
+      <h2 className="panel-title mb-3">Network</h2>
 
       {!account ? (
-        <p className="text-slate-500 text-sm">Connect wallet to view network details.</p>
+        <p className="text-muted text-13">Connect a wallet to view network details.</p>
       ) : (
         <div className="space-y-3">
-          <div className="flex justify-between items-center">
-            <p className="text-slate-500 text-sm">Chain ID</p>
-            <p className="text-white text-sm font-medium font-mono">{chainId ?? 'Loading...'}</p>
-          </div>
-          <div className="flex justify-between items-center">
-            <p className="text-slate-500 text-sm">Latest Block</p>
-            <p className="text-white text-sm font-medium font-mono">{blockNumber || 'Loading...'}</p>
-          </div>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            <dt className="text-muted">Chain ID</dt>
+            <dd className="text-fg font-mono tabular-nums">{chainId ?? 'Loading...'}</dd>
+            <dt className="text-muted">Latest block</dt>
+            <dd className="text-fg font-mono tabular-nums">{blockNumber || 'Loading...'}</dd>
+          </dl>
 
           {isCorrectNetwork ? (
-            <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              {String(expectedChainId) === '31337' ? 'Hardhat Local Node' : 'Correct Network'}
-            </div>
+            <span className="badge badge-success">
+              {String(expectedChainId) === '31337' ? 'Hardhat local node' : 'Correct network'}
+            </span>
           ) : (
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                Wrong Network (expected {expectedChainId})
-              </div>
+            <div className="notice bg-warning-soft border-warning-line text-warning-text">
+              <p className="flex-1">Wrong network (expected {expectedChainId}).</p>
               <button
                 type="button"
                 onClick={() => ensureNetwork().catch((err) => logClientError('BlockchainStatus', err))}
-                className="touch-target w-full text-sm bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 font-medium px-3 py-2 rounded-xl transition-colors"
+                className="btn btn-secondary btn-sm"
               >
-                Switch to Expected Network
+                Switch network
               </button>
             </div>
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 });
 
